@@ -5,9 +5,10 @@ import type { Feed, Profile } from '@/lib/types'
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowLeft, GripVertical, Pencil, Plus, Save, Settings, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Copy, GripVertical, Pencil, Plus, Save, Settings, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
@@ -15,24 +16,6 @@ import { cn } from '@/lib/utils'
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 type ActiveView = { type: 'general' } | { type: 'feeds' }
-
-// ─── Toast ──────────────────────────────────────────────────────────────────
-
-function Toast({ message, onDismiss }: { message: string, onDismiss: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onDismiss, 3000)
-    return () => clearTimeout(t)
-  }, [onDismiss])
-
-  return (
-    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-md border bg-background px-4 py-3 text-sm shadow-lg">
-      <span className="text-foreground">{message}</span>
-      <button onClick={onDismiss} className="text-muted-foreground hover:text-foreground">
-        <X className="h-4 w-4" />
-      </button>
-    </div>
-  )
-}
 
 // ─── Inline Input Form ──────────────────────────────────────────────────────
 
@@ -83,13 +66,11 @@ function ProfileList({
   selectedKey,
   onSelect,
   onAdd,
-  onToast,
 }: {
   profiles: Profile[]
   selectedKey: string | null
   onSelect: (key: string) => void
   onAdd: () => Promise<void>
-  onToast: (msg: string) => void
 }) {
   const [adding, setAdding] = useState(false)
   const [newKey, setNewKey] = useState('')
@@ -106,16 +87,16 @@ function ProfileList({
       })
       if (!r.ok) {
         const data = await r.json()
-        onToast(data.error || 'Failed to create profile')
+        toast.error(data.error || 'Failed to create profile')
         return
       }
       setNewKey('')
       setAdding(false)
       await onAdd()
-      onToast('Profile created')
+      toast.success('Profile created')
     }
     catch {
-      onToast('Failed to create profile')
+      toast.error('Failed to create profile')
     }
   }
 
@@ -246,13 +227,11 @@ function ProfileDetail({
   isLastProfile,
   onSave,
   onDelete,
-  onToast,
 }: {
   profile: Profile
   isLastProfile: boolean
   onSave: () => Promise<void>
   onDelete: () => Promise<void>
-  onToast: (msg: string) => void
 }) {
   const [form, setForm] = useState({
     fetchInterval: profile.fetchInterval,
@@ -283,10 +262,10 @@ function ProfileDetail({
       if (!r.ok)
         throw new Error('Failed to update profile')
       await onSave()
-      onToast('Profile updated')
+      toast.success('Profile updated')
     }
     catch {
-      onToast('Failed to update profile')
+      toast.error('Failed to update profile')
     }
     finally {
       setSaving(false)
@@ -302,14 +281,14 @@ function ProfileDetail({
       const r = await fetch(`/api/profiles/${profile.key}`, { method: 'DELETE' })
       if (!r.ok) {
         const data = await r.json()
-        onToast(data.error || 'Failed to delete profile')
+        toast.error(data.error || 'Failed to delete profile')
         return
       }
       await onDelete()
-      onToast('Profile deleted')
+      toast.success('Profile deleted')
     }
     catch {
-      onToast('Failed to delete profile')
+      toast.error('Failed to delete profile')
     }
   }
 
@@ -406,6 +385,7 @@ function SortableFeedItem({
   onSave,
   onCancelEdit,
   onDelete,
+  onClone,
 }: {
   feed: Feed
   editingId: number | null
@@ -413,6 +393,7 @@ function SortableFeedItem({
   onSave: (id: number, name: string, url: string) => void
   onCancelEdit: () => void
   onDelete: (id: number) => void
+  onClone: (feed: Feed) => void
 }) {
   const {
     attributes,
@@ -426,6 +407,7 @@ function SortableFeedItem({
   const [editName, setEditName] = useState(feed.name)
   const [editUrl, setEditUrl] = useState(feed.url)
   const isEditing = editingId === feed.id
+  const itemRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (isEditing) {
@@ -434,69 +416,91 @@ function SortableFeedItem({
     }
   }, [isEditing, feed.name, feed.url])
 
+  useEffect(() => {
+    if (!isEditing)
+      return
+    function handleClickOutside(e: MouseEvent) {
+      if (itemRef.current && !itemRef.current.contains(e.target as Node)) {
+        onCancelEdit()
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isEditing, onCancelEdit])
+
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
   }
 
-  if (isEditing) {
-    return (
-      <div ref={setNodeRef} style={style} className="flex items-center gap-2 rounded-md px-3 py-2 bg-muted/30">
-        <GripVertical className="h-4 w-4 text-muted-foreground/30 shrink-0" />
-        <form
-          className="flex-1 flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            onSave(feed.id, editName.trim(), editUrl.trim())
-          }}
-        >
-          <input
-            autoFocus
-            value={editName}
-            onChange={e => setEditName(e.target.value)}
-            placeholder="Feed name"
-            onKeyDown={e => e.key === 'Escape' && onCancelEdit()}
-            className="rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring w-32"
-          />
-          <input
-            value={editUrl}
-            onChange={e => setEditUrl(e.target.value)}
-            placeholder="Feed URL"
-            onKeyDown={e => e.key === 'Escape' && onCancelEdit()}
-            className="rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring flex-1 min-w-[160px]"
-          />
-          <Button type="submit" size="sm" className="h-7 px-2" disabled={!editName.trim() || !editUrl.trim()}>
-            <Save className="h-3.5 w-3.5" />
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="h-7 px-1" onClick={onCancelEdit}>
-            <X className="h-3.5 w-3.5" />
-          </Button>
-        </form>
-      </div>
-    )
-  }
-
   return (
-    <div ref={setNodeRef} style={style} className="group flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted/50">
+    <div ref={(node) => { setNodeRef(node); (itemRef as React.MutableRefObject<HTMLDivElement | null>).current = node }} style={style} className="group flex items-center gap-3 rounded-lg border border-border/60 px-4 py-3 hover:border-border hover:bg-muted/30 transition-colors">
       <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground shrink-0 touch-none">
-        <GripVertical className="h-4 w-4" />
+        <GripVertical className="h-5 w-5" />
       </button>
-      <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
-      <span className="text-sm font-medium flex-1 truncate">{feed.name}</span>
-      <span className="text-xs text-muted-foreground truncate max-w-[200px]">{feed.url}</span>
-      <button
-        onClick={() => onEdit(feed)}
-        className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
-      >
-        <Pencil className="h-3.5 w-3.5" />
-      </button>
-      <button
-        onClick={() => onDelete(feed.id)}
-        className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
+      <div className="flex-1 min-w-0 flex flex-col gap-1">
+        {isEditing
+          ? (
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  onSave(feed.id, editName.trim(), editUrl.trim())
+                }}
+              >
+                <input
+                  autoFocus
+                  value={editName}
+                  onChange={e => setEditName(e.target.value)}
+                  placeholder="Feed name"
+                  onKeyDown={e => e.key === 'Escape' && onCancelEdit()}
+                  className="rounded-md border border-input bg-background px-3 py-1.5 text-base font-medium focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+                <input
+                  value={editUrl}
+                  onChange={e => setEditUrl(e.target.value)}
+                  placeholder="Feed URL"
+                  onKeyDown={e => e.key === 'Escape' && onCancelEdit()}
+                  className="rounded-md border border-input bg-background px-3 py-1.5 text-sm text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+                <div className="flex gap-1">
+                  <Button type="submit" size="sm" className="h-7 px-3" disabled={!editName.trim() || !editUrl.trim()}>
+                    <Save className="h-3.5 w-3.5 mr-1" />
+                    {' '}
+                    Save
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={onCancelEdit}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            )
+          : (
+              <div className="cursor-pointer" onClick={() => onEdit(feed)}>
+                <div className="text-base font-medium truncate">{feed.name}</div>
+                <div className="text-sm text-muted-foreground truncate">{feed.url}</div>
+              </div>
+            )}
+      </div>
+      {!isEditing && (
+        <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button
+            onClick={() => onClone(feed)}
+            className="text-muted-foreground hover:text-foreground"
+            title="Clone feed"
+          >
+            <Copy className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => onDelete(feed.id)}
+            className="text-muted-foreground hover:text-destructive"
+            title="Delete feed"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -507,12 +511,10 @@ function FeedsDetail({
   profileKey,
   feeds,
   onRefresh,
-  onToast,
 }: {
   profileKey: string
   feeds: Feed[]
   onRefresh: () => Promise<void>
-  onToast: (msg: string) => void
 }) {
   const [addingFeed, setAddingFeed] = useState(false)
   const [feedName, setFeedName] = useState('')
@@ -548,11 +550,11 @@ function FeedsDetail({
         }),
       })
       await onRefresh()
-      onToast('Feed order updated')
+      toast.success('Feed order updated')
     }
     catch {
       setLocalFeeds(feeds)
-      onToast('Failed to reorder feeds')
+      toast.error('Failed to reorder feeds')
     }
   }
 
@@ -570,10 +572,10 @@ function FeedsDetail({
       setFeedUrl('')
       setAddingFeed(false)
       await onRefresh()
-      onToast('Feed added')
+      toast.success('Feed added')
     }
     catch {
-      onToast('Failed to add feed')
+      toast.error('Failed to add feed')
     }
   }
 
@@ -588,14 +590,42 @@ function FeedsDetail({
       })
       setEditingId(null)
       await onRefresh()
-      onToast('Feed updated')
+      toast.success('Feed updated')
     }
     catch {
-      onToast('Failed to update feed')
+      toast.error('Failed to update feed')
+    }
+  }
+
+  const handleCloneFeed = async (feed: Feed) => {
+    try {
+      const idx = localFeeds.findIndex(f => f.id === feed.id)
+      const insertSort = idx + 1
+      // Shift subsequent feeds down
+      const shiftsNeeded = localFeeds.slice(insertSort).map((f, i) => ({ id: f.id, sort: insertSort + 1 + i }))
+      if (shiftsNeeded.length > 0) {
+        await fetch('/api/feeds', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feeds: shiftsNeeded }),
+        })
+      }
+      await fetch('/api/feeds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileKey, name: `${feed.name} (copy)`, url: feed.url, sort: insertSort }),
+      })
+      await onRefresh()
+      toast.success('Feed cloned')
+    }
+    catch {
+      toast.error('Failed to clone feed')
     }
   }
 
   const handleDeleteFeed = async (feedId: number) => {
+    const deletedFeed = localFeeds.find(f => f.id === feedId)
+    const deletedIndex = localFeeds.findIndex(f => f.id === feedId)
     try {
       await fetch('/api/feeds', {
         method: 'DELETE',
@@ -603,10 +633,29 @@ function FeedsDetail({
         body: JSON.stringify({ id: feedId }),
       })
       await onRefresh()
-      onToast('Feed deleted')
+      toast.warning('Feed deleted', deletedFeed
+        ? {
+            action: {
+              label: 'Undo',
+              onClick: async () => {
+                try {
+                  await fetch('/api/feeds', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ profileKey, name: deletedFeed.name, url: deletedFeed.url, sort: deletedIndex }),
+                  })
+                  await onRefresh()
+                }
+                catch {
+                  toast.error('Failed to undo delete')
+                }
+              },
+            },
+          }
+        : undefined)
     }
     catch {
-      onToast('Failed to delete feed')
+      toast.error('Failed to delete feed')
     }
   }
 
@@ -663,6 +712,7 @@ function FeedsDetail({
                       onSave={handleEditFeed}
                       onCancelEdit={() => setEditingId(null)}
                       onDelete={handleDeleteFeed}
+                      onClone={handleCloneFeed}
                     />
                   ))}
                   {localFeeds.length === 0 && !addingFeed && (
@@ -720,7 +770,6 @@ export default function SettingsPage() {
   const [feeds, setFeeds] = useState<Feed[]>([])
   const [selectedProfileKey, setSelectedProfileKey] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<ActiveView>({ type: 'general' })
-  const [toast, setToast] = useState<string | null>(null)
 
   const fetchProfiles = useCallback(async () => {
     const r = await fetch('/api/profiles')
@@ -766,7 +815,6 @@ export default function SettingsPage() {
             selectedKey={selectedProfileKey}
             onSelect={handleSelectProfile}
             onAdd={fetchProfiles}
-            onToast={setToast}
           />
         </ScrollArea>
         <div className="border-t p-3">
@@ -805,7 +853,6 @@ export default function SettingsPage() {
                   setSelectedProfileKey(nextKey)
                   await fetchProfiles()
                 }}
-                onToast={setToast}
               />
             )
           : activeView.type === 'feeds' && selectedProfileKey
@@ -814,7 +861,6 @@ export default function SettingsPage() {
                   profileKey={selectedProfileKey}
                   feeds={profileFeeds}
                   onRefresh={fetchFeeds}
-                  onToast={setToast}
                 />
               )
             : (
@@ -827,7 +873,6 @@ export default function SettingsPage() {
               )}
       </div>
 
-      {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
     </div>
   )
 }
