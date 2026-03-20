@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createFeed, deleteFeed, getFeedGroupsByProfileKey, updateFeedSorts } from '@/db'
+import { createFeedSchema, deleteFeedSchema, safeParse, updateFeedSortsSchema } from '@/lib/validation'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,14 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   try {
     const body = await request.json()
-    updateFeedSorts(body.feeds)
+    const result = safeParse(body, updateFeedSortsSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    updateFeedSorts(result.data.feeds)
     return NextResponse.json({ success: true })
   }
   catch (error) {
@@ -33,7 +41,14 @@ export async function PUT(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    const feed = createFeed(body)
+    const result = safeParse(body, createFeedSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    const feed = createFeed(result.data)
     return NextResponse.json(feed)
   }
   catch (error) {
@@ -45,7 +60,14 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const body = await request.json()
-    deleteFeed(body.id)
+    const result = safeParse(body, deleteFeedSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    deleteFeed(result.data.id)
     return NextResponse.json({ success: true })
   }
   catch (error) {

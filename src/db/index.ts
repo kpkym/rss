@@ -18,7 +18,8 @@ if (!fs.existsSync(DB_DIR)) {
 }
 
 const sqlite = new Database(DB_PATH)
-sqlite.pragma('journal_mode = DELETE')
+sqlite.pragma('journal_mode = WAL')
+sqlite.pragma('foreign_keys = ON')
 
 export const db = drizzle({ client: sqlite, schema })
 
@@ -239,11 +240,9 @@ export function markArticleAsRead(id: string) {
 }
 
 export function markArticlesAsRead(ids: string[]) {
-  return db.transaction((tx) => {
-    for (const id of ids) {
-      tx.update(articles).set({ isRead: 1 }).where(eq(articles.id, id)).run()
-    }
-  })
+  if (ids.length === 0)
+    return
+  return db.update(articles).set({ isRead: 1 }).where(inArray(articles.id, ids)).run()
 }
 
 export function markAllArticlesAsRead(feedId?: number): { changes: number } {
@@ -391,31 +390,8 @@ export function updateProfile(key: string, data: Partial<{ sort: number, fetchIn
 }
 
 export function deleteProfileCascade(key: string): void {
-  db.transaction((tx) => {
-    // 1. Find all feed groups for this profile
-    const groups = tx.select({ id: feedGroups.id }).from(feedGroups).where(eq(feedGroups.profileKey, key)).all()
-    const groupIds = groups.map(g => g.id)
-
-    if (groupIds.length > 0) {
-      // 2. Find all feeds in those groups
-      const feedRows = tx.select({ id: feeds.id }).from(feeds).where(inArray(feeds.groupId, groupIds)).all()
-      const feedIds = feedRows.map(f => f.id)
-
-      // 3. Delete articles for those feeds
-      if (feedIds.length > 0) {
-        tx.delete(articles).where(inArray(articles.feedId, feedIds)).run()
-      }
-
-      // 4. Delete feeds in those groups
-      tx.delete(feeds).where(inArray(feeds.groupId, groupIds)).run()
-
-      // 5. Delete feed groups
-      tx.delete(feedGroups).where(inArray(feedGroups.id, groupIds)).run()
-    }
-
-    // 6. Delete the profile
-    tx.delete(profiles).where(eq(profiles.key, key)).run()
-  })
+  // CASCADE constraints handle deleting feed_groups → feeds → articles automatically
+  db.delete(profiles).where(eq(profiles.key, key)).run()
 }
 
 export function getDefaultProfileKey(): string {
@@ -566,16 +542,16 @@ export function getAllFeeds(): Feed[] {
 }
 
 export function getFeedsByProfileKey(profileKey: string): Feed[] {
-  const groups = db.select({ id: feedGroups.id })
-    .from(feedGroups)
-    .where(eq(feedGroups.profileKey, profileKey))
-    .all()
-  const groupIds = groups.map(g => g.id)
-  if (groupIds.length === 0)
-    return []
-  return db.select()
+  return db.select({
+    id: feeds.id,
+    groupId: feeds.groupId,
+    name: feeds.name,
+    url: feeds.url,
+    sort: feeds.sort,
+  })
     .from(feeds)
-    .where(inArray(feeds.groupId, groupIds))
+    .innerJoin(feedGroups, eq(feeds.groupId, feedGroups.id))
+    .where(eq(feedGroups.profileKey, profileKey))
     .orderBy(feeds.sort)
     .all()
     .map(mapFeed)

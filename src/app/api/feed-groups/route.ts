@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createFeedGroup, deleteFeedGroup, getAllFeedGroups, updateFeedGroup } from '@/db'
+import { createFeedGroupSchema, deleteFeedGroupSchema, safeParse, updateFeedGroupSchema } from '@/lib/validation'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,14 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    const group = createFeedGroup(body)
+    const result = safeParse(body, createFeedGroupSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    const group = createFeedGroup(result.data)
     return NextResponse.json(group)
   }
   catch (error) {
@@ -29,7 +37,15 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const body = await request.json()
-    const group = updateFeedGroup(body.id, body)
+    const result = safeParse(body, updateFeedGroupSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    const { id, ...data } = result.data
+    const group = updateFeedGroup(id, data)
     return NextResponse.json(group)
   }
   catch (error) {
@@ -41,7 +57,14 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const body = await request.json()
-    deleteFeedGroup(body.id)
+    const result = safeParse(body, deleteFeedGroupSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    deleteFeedGroup(result.data.id)
     return NextResponse.json({ success: true })
   }
   catch (error) {

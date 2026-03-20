@@ -1,7 +1,7 @@
 'use client'
 
 import type { DragEndEvent } from '@dnd-kit/core'
-import type { FeedGroup, Profile } from '@/lib/types'
+import type { FeedGroup, Profile, UnreadCounts } from '@/lib/types'
 import {
   closestCenter,
   DndContext,
@@ -39,11 +39,6 @@ const Calendar = dynamic(
     ssr: false,
   },
 )
-
-interface UnreadCounts {
-  total: number
-  byFeed: Record<number, number>
-}
 
 type FilterMode = 'all' | 'favorites' | 'unread'
 

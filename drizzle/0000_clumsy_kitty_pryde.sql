@@ -11,7 +11,7 @@ CREATE TABLE `articles` (
 	`ai_analysis` text,
 	`sentiment` text,
 	`created_at` text DEFAULT CURRENT_TIMESTAMP,
-	FOREIGN KEY (`feed_id`) REFERENCES `feeds`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`feed_id`) REFERENCES `feeds`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE INDEX `idx_articles_feed_id` ON `articles` (`feed_id`);--> statement-breakpoint
@@ -27,7 +27,8 @@ CREATE TABLE `feed_groups` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`name` text NOT NULL,
 	`profile_key` text NOT NULL,
-	`sort` integer NOT NULL
+	`sort` integer NOT NULL,
+	FOREIGN KEY (`profile_key`) REFERENCES `profiles`(`key`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE TABLE `feeds` (
@@ -36,7 +37,7 @@ CREATE TABLE `feeds` (
 	`name` text NOT NULL,
 	`url` text NOT NULL,
 	`sort` integer NOT NULL,
-	FOREIGN KEY (`group_id`) REFERENCES `feed_groups`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`group_id`) REFERENCES `feed_groups`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE TABLE `profiles` (

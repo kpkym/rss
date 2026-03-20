@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { deleteProfileCascade, getProfileByKey, getProfileCount, updateProfile } from '@/db'
+import { safeParse, updateProfileSchema } from '@/lib/validation'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +11,14 @@ export async function PUT(
   try {
     const { key } = await params
     const body = await request.json()
-    const profile = updateProfile(key, body)
+    const result = safeParse(body, updateProfileSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    const profile = updateProfile(key, result.data)
     return NextResponse.json(profile)
   }
   catch (error) {

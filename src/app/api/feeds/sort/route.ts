@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server'
 import { updateFeedGroupSorts } from '@/db'
+import { safeParse, updateGroupSortsSchema } from '@/lib/validation'
 
 export const dynamic = 'force-dynamic'
 
 export async function PUT(request: Request) {
   try {
     const body = await request.json()
-    updateFeedGroupSorts(body.groups)
+    const result = safeParse(body, updateGroupSortsSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    updateFeedGroupSorts(result.data.groups)
     return NextResponse.json({ success: true })
   }
   catch (error) {

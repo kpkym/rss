@@ -1,16 +1,24 @@
 import { NextResponse } from 'next/server'
 import { markAllArticlesAsRead } from '@/db'
+import { markAllReadBodySchema, safeParse } from '@/lib/validation'
 
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}))
-    const feedId = body.feedId
+    const result = safeParse(body, markAllReadBodySchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
 
-    const result = markAllArticlesAsRead(feedId)
+    const feedId = result.data.feedId
+    const dbResult = markAllArticlesAsRead(feedId)
 
     return NextResponse.json({
       success: true,
-      count: result.changes,
+      count: dbResult.changes,
       feedId: feedId || null,
     })
   }

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8c7da5db-efe3-44a8-a84b-004cf9ca977b",
+  "id": "ba8cb9a3-b0b3-473b-a1a1-50e5181cfce7",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "articles": {
@@ -176,7 +176,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -217,7 +217,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "feed_groups_profile_key_profiles_key_fk": {
+          "name": "feed_groups_profile_key_profiles_key_fk",
+          "tableFrom": "feed_groups",
+          "tableTo": "profiles",
+          "columnsFrom": [
+            "profile_key"
+          ],
+          "columnsTo": [
+            "key"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -273,7 +287,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

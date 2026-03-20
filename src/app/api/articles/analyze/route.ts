@@ -21,6 +21,7 @@ interface BatchState {
 
 const batchStates = new Map<string, BatchState>()
 const BATCH_TIMEOUT_MS = 30 * 60 * 1000 // 30 minutes
+const MAX_BATCH_STATES = 50
 
 // Clean up stale batch states periodically
 function cleanupStaleBatches() {
@@ -28,6 +29,15 @@ function cleanupStaleBatches() {
   for (const [batchId, state] of batchStates) {
     if (!state.isActive && now - state.createdAt > BATCH_TIMEOUT_MS) {
       batchStates.delete(batchId)
+    }
+  }
+  // Hard cap: remove oldest inactive batches if over limit
+  if (batchStates.size > MAX_BATCH_STATES) {
+    const inactive = [...batchStates.entries()]
+      .filter(([, s]) => !s.isActive)
+      .sort((a, b) => a[1].createdAt - b[1].createdAt)
+    for (const [id] of inactive.slice(0, batchStates.size - MAX_BATCH_STATES)) {
+      batchStates.delete(id)
     }
   }
 }
@@ -117,6 +127,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  cleanupStaleBatches()
+
   try {
     const body = await request.json()
 

@@ -3,8 +3,31 @@ import process from 'node:process'
 import { saveAiAnalysisWithSentiment } from '@/db'
 import { parseSentiment } from './sentiment'
 
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL
-const AI_TIMEOUT = Number(process.env.AI_TIMEOUT) || 30000
+function getAiServiceUrl(): string | undefined {
+  const url = process.env.AI_SERVICE_URL
+  if (!url)
+    return undefined
+  try {
+    const parsed = new URL(url)
+    return parsed.href
+  }
+  catch {
+    console.error(`[AI Analyzer] Invalid AI_SERVICE_URL: ${url}`)
+    return undefined
+  }
+}
+
+function getAiTimeout(): number {
+  const raw = process.env.AI_TIMEOUT
+  if (!raw)
+    return 30000
+  const parsed = Number(raw)
+  if (Number.isNaN(parsed) || parsed <= 0) {
+    console.error(`[AI Analyzer] Invalid AI_TIMEOUT: ${raw}, using default 30000ms`)
+    return 30000
+  }
+  return parsed
+}
 
 export interface AnalysisResult {
   analysis: string
@@ -23,15 +46,18 @@ export async function analyzeArticle(
 ): Promise<AnalysisResult | null> {
   const message = article.title + (article.contentSnippet ? `\n\n${article.contentSnippet}` : '')
 
-  if (!AI_SERVICE_URL) {
+  const serviceUrl = getAiServiceUrl()
+  if (!serviceUrl) {
     return null
   }
 
+  const timeout = getAiTimeout()
+
   try {
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), AI_TIMEOUT)
+    const timeoutId = setTimeout(() => controller.abort(), timeout)
 
-    const aiResponse = await fetch(AI_SERVICE_URL, {
+    const aiResponse = await fetch(serviceUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

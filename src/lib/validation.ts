@@ -49,9 +49,9 @@ export const analyzeArticlesBatchSchema = z.object({
 
 export type AnalyzeArticlesBatchInput = z.infer<typeof analyzeArticlesBatchSchema>
 
-// Sync folder schema
+// Sync folder schema - accepts any non-empty string profile key
 export const syncFolderSchema = z.object({
-  t: z.enum(['f', 'k']).optional(),
+  t: z.string().min(1).max(32).optional(),
 })
 
 export type SyncFolderInput = z.infer<typeof syncFolderSchema>
@@ -62,6 +62,63 @@ export const markSingleReadSchema = z.object({
 })
 
 export type MarkSingleReadInput = z.infer<typeof markSingleReadSchema>
+
+// Feed group schemas
+export const createFeedGroupSchema = z.object({
+  name: z.string().min(1).max(255),
+  profileKey: z.string().min(1).max(32),
+  sort: z.number().int().nonnegative().optional().default(0),
+})
+
+export const updateFeedGroupSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string().min(1).max(255).optional(),
+  profileKey: z.string().min(1).max(32).optional(),
+  sort: z.number().int().nonnegative().optional(),
+})
+
+export const deleteFeedGroupSchema = z.object({
+  id: z.number().int().positive(),
+})
+
+// Feed schemas
+export const createFeedSchema = z.object({
+  groupId: z.number().int().positive(),
+  name: z.string().min(1).max(255),
+  url: z.string().url().max(2048),
+  sort: z.number().int().nonnegative().optional().default(0),
+})
+
+export const deleteFeedSchema = z.object({
+  id: z.number().int().positive(),
+})
+
+export const updateFeedSortsSchema = z.object({
+  feeds: z.array(z.object({
+    id: z.number().int().positive(),
+    sort: z.number().int().nonnegative(),
+  })).min(1),
+})
+
+export const updateGroupSortsSchema = z.object({
+  groups: z.array(z.object({
+    id: z.number().int().positive(),
+    sort: z.number().int().nonnegative(),
+  })).min(1),
+})
+
+// Profile update schema
+export const updateProfileSchema = z.object({
+  sort: z.number().int().nonnegative().optional(),
+  fetchInterval: z.number().int().positive().max(1440).optional(),
+  aiEnabled: z.boolean().optional(),
+  aiSystemPrompt: z.string().max(10000).nullable().optional(),
+})
+
+// Mark all read schema (with proper validation instead of swallowed errors)
+export const markAllReadBodySchema = z.object({
+  feedId: z.number().int().positive().optional(),
+}).optional().default({})
 
 /**
  * Parse and validate request parameters from URLSearchParams

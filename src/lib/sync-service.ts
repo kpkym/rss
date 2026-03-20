@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import Parser from 'rss-parser'
 import { getAllFeeds, getFeedsByProfileKey, upsertArticlesAndGetNewIds } from '@/db'
 
@@ -58,15 +59,18 @@ async function syncFeed(
     const feedData = await parser.parseURL(feed.url)
     const feedLastBuildDate = feedData.lastBuildDate
 
-    const articles = feedData.items.map((item, index) => ({
-      id: `${feed.url}-${item.guid || item.link || index}`,
-      title: item.title || 'Untitled',
-      link: item.link || '',
-      pubDate: normalizeDate(item.pubDate || item.isoDate || feedLastBuildDate),
-      content: item.content || item['content:encoded'] || '',
-      contentSnippet: item.contentSnippet || '',
-      feedId: feed.id,
-    }))
+    const articles = feedData.items.map((item, index) => {
+      const uniqueKey = item.guid || item.link || `${feed.url}-${item.title || ''}-${index}`
+      return {
+        id: crypto.createHash('sha256').update(`${feed.id}-${uniqueKey}`).digest('hex').substring(0, 32),
+        title: item.title || 'Untitled',
+        link: item.link || '',
+        pubDate: normalizeDate(item.pubDate || item.isoDate || feedLastBuildDate),
+        content: item.content || item['content:encoded'] || '',
+        contentSnippet: item.contentSnippet || '',
+        feedId: feed.id,
+      }
+    })
 
     const newArticleIds = upsertArticlesAndGetNewIds(articles)
     totalArticles.count += articles.length

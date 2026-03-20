@@ -13,13 +13,13 @@ export const profiles = sqliteTable('profiles', {
 export const feedGroups = sqliteTable('feed_groups', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
-  profileKey: text('profile_key').notNull(),
+  profileKey: text('profile_key').notNull().references(() => profiles.key, { onDelete: 'cascade' }),
   sort: integer('sort').notNull(),
 })
 
 export const feeds = sqliteTable('feeds', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  groupId: integer('group_id').notNull().references(() => feedGroups.id),
+  groupId: integer('group_id').notNull().references(() => feedGroups.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   url: text('url').notNull(),
   sort: integer('sort').notNull(),
@@ -32,7 +32,7 @@ export const articles = sqliteTable('articles', {
   pubDate: text('pub_date'),
   content: text('content'),
   contentSnippet: text('content_snippet'),
-  feedId: integer('feed_id').notNull().references(() => feeds.id),
+  feedId: integer('feed_id').notNull().references(() => feeds.id, { onDelete: 'cascade' }),
   isRead: integer('is_read').default(0),
   isFavorite: integer('is_favorite').default(0),
   aiAnalysis: text('ai_analysis'),

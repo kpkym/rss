@@ -1,24 +1,13 @@
 'use client'
 
-import type { Article } from '@/lib/types'
+import type { ArticleFilters } from '@/lib/date'
+import type { Article, UnreadCounts } from '@/lib/types'
 import { useCallback, useRef, useState } from 'react'
 import { buildArticleFilters } from '@/lib/date'
-
-interface UnreadCounts {
-  total: number
-  byFeed: Record<number, number>
-}
 
 interface UseArticlesOptions {
   folder: string | null
   pageSize?: number
-}
-
-interface ArticleFilters {
-  feedId?: number
-  favorites?: boolean
-  unread?: boolean
-  date?: string
 }
 
 export function useArticles({ folder, pageSize = 30 }: UseArticlesOptions) {

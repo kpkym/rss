@@ -141,6 +141,7 @@ const ArticleItem = memo(({
     </button>
   )
 })
+ArticleItem.displayName = 'ArticleItem'
 
 export function ArticleList({
   articles,
