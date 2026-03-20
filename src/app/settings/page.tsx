@@ -756,12 +756,7 @@ export default function SettingsPage() {
       {/* Left: Profiles */}
       <div className="w-64 shrink-0 border-r bg-sidebar flex flex-col">
         <div className="flex items-center justify-between border-b p-4">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-              <Link href="/"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <h1 className="text-base font-semibold">Profiles</h1>
-          </div>
+          <h1 className="text-base font-semibold">Profiles</h1>
         </div>
         <ScrollArea className="flex-1">
           <ProfileList
@@ -772,6 +767,14 @@ export default function SettingsPage() {
             onToast={setToast}
           />
         </ScrollArea>
+        <div className="border-t p-3">
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {/* Middle: Nav */}
