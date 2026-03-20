@@ -10,16 +10,9 @@ export const profiles = sqliteTable('profiles', {
   aiSystemPrompt: text('ai_system_prompt'),
 })
 
-export const feedGroups = sqliteTable('feed_groups', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  name: text('name').notNull(),
-  profileKey: text('profile_key').notNull().references(() => profiles.key, { onDelete: 'cascade' }),
-  sort: integer('sort').notNull(),
-})
-
 export const feeds = sqliteTable('feeds', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  groupId: integer('group_id').notNull().references(() => feedGroups.id, { onDelete: 'cascade' }),
+  profileKey: text('profile_key').notNull().references(() => profiles.key, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   url: text('url').notNull(),
   sort: integer('sort').notNull(),

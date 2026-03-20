@@ -1,6 +1,6 @@
 'use client'
 
-import type { FeedGroup, Profile } from '@/lib/types'
+import type { Feed, Profile } from '@/lib/types'
 import { ArrowLeft, Plus, Save, Settings, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-type ActiveView = { type: 'general' } | { type: 'group', groupId: number }
+type ActiveView = { type: 'general' } | { type: 'feeds' }
 
 // ─── Toast ──────────────────────────────────────────────────────────────────
 
@@ -189,55 +189,22 @@ function ProfileList({
 
 function ProfileNav({
   profileKey,
-  groups,
+  feeds,
   activeView,
   onSelectGeneral,
-  onSelectGroup,
-  onAddGroup,
-  onToast,
+  onSelectFeeds,
 }: {
   profileKey: string | null
-  groups: FeedGroup[]
+  feeds: Feed[]
   activeView: ActiveView
   onSelectGeneral: () => void
-  onSelectGroup: (groupId: number) => void
-  onAddGroup: () => Promise<void>
-  onToast: (msg: string) => void
+  onSelectFeeds: () => void
 }) {
-  const [adding, setAdding] = useState(false)
-  const [newName, setNewName] = useState('')
-
-  const handleAddGroup = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newName.trim() || !profileKey)
-      return
-    try {
-      const r = await fetch('/api/feed-groups', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newName.trim(), profileKey }),
-      })
-      if (!r.ok) {
-        const data = await r.json()
-        onToast(data.error || 'Failed to create group')
-        return
-      }
-      setNewName('')
-      setAdding(false)
-      await onAddGroup()
-      onToast('Group created')
-    }
-    catch {
-      onToast('Failed to create group')
-    }
-  }
-
   if (!profileKey)
     return null
 
   return (
     <div className="p-2">
-      {/* Settings nav */}
       <p className="px-3 text-xs font-medium text-muted-foreground mb-2">SETTINGS</p>
       <Button
         variant={activeView.type === 'general' ? 'secondary' : 'ghost'}
@@ -251,72 +218,19 @@ function ProfileNav({
         General
       </Button>
 
-      {/* Feed Groups */}
-      <div className="mt-4">
-        <div className="flex items-center justify-between px-3 mb-2">
-          <p className="text-xs font-medium text-muted-foreground">FEED GROUPS</p>
-          <button
-            onClick={() => setAdding(true)}
-            className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        {adding && (
-          <InlineAddForm
-            placeholder="Group name"
-            value={newName}
-            onChange={setNewName}
-            onSubmit={handleAddGroup}
-            onCancel={() => {
-              setAdding(false)
-              setNewName('')
-            }}
-            disabled={!newName.trim()}
-            className="px-1 mb-1"
-          />
+      <Button
+        variant={activeView.type === 'feeds' ? 'secondary' : 'ghost'}
+        className={cn(
+          'w-full justify-start mb-1',
+          activeView.type === 'feeds' && 'ring-1 ring-primary',
         )}
-
-        {groups.map(group => (
-          <Button
-            key={group.id}
-            variant={activeView.type === 'group' && activeView.groupId === group.id ? 'secondary' : 'ghost'}
-            className={cn(
-              'w-full justify-start mb-0.5 h-auto py-2',
-              activeView.type === 'group' && activeView.groupId === group.id && 'ring-1 ring-ring',
-            )}
-            onClick={() => onSelectGroup(group.id)}
-          >
-            <span className={cn(
-              'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold',
-              activeView.type === 'group' && activeView.groupId === group.id
-                ? 'bg-ring/10 text-ring'
-                : 'bg-muted text-muted-foreground',
-            )}
-            >
-              {group.name.substring(0, 2).toUpperCase()}
-            </span>
-            <div className="min-w-0 ml-1 text-left">
-              <div className={cn(
-                'text-sm font-medium truncate',
-                activeView.type === 'group' && activeView.groupId === group.id ? 'text-foreground' : 'text-muted-foreground',
-              )}
-              >
-                {group.name}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {group.feeds.length}
-                {' '}
-                feeds
-              </div>
-            </div>
-          </Button>
-        ))}
-        {groups.length === 0 && !adding && (
-          <p className="px-2 py-3 text-sm text-muted-foreground text-center">No groups yet</p>
-        )}
-      </div>
+        onClick={onSelectFeeds}
+      >
+        <span className="mr-2 text-sm">
+          {feeds.length}
+        </span>
+        Feeds
+      </Button>
     </div>
   )
 }
@@ -479,73 +393,22 @@ function ProfileDetail({
   )
 }
 
-// ─── GroupDetail (Right Panel — Group) ──────────────────────────────────────
+// ─── FeedsDetail (Right Panel — Feeds) ──────────────────────────────────────
 
-function GroupDetail({
-  group,
-  onSave,
-  onDelete,
+function FeedsDetail({
+  profileKey,
+  feeds,
   onRefresh,
   onToast,
 }: {
-  group: FeedGroup
-  onSave: () => Promise<void>
-  onDelete: () => Promise<void>
+  profileKey: string
+  feeds: Feed[]
   onRefresh: () => Promise<void>
   onToast: (msg: string) => void
 }) {
-  const [name, setName] = useState(group.name)
-  const [saving, setSaving] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const [addingFeed, setAddingFeed] = useState(false)
   const [feedName, setFeedName] = useState('')
   const [feedUrl, setFeedUrl] = useState('')
-
-  useEffect(() => {
-    setName(group.name)
-    setConfirmDelete(false)
-    setAddingFeed(false)
-  }, [group.id, group.name])
-
-  const handleSave = async () => {
-    if (!name.trim())
-      return
-    setSaving(true)
-    try {
-      await fetch('/api/feed-groups', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: group.id, name: name.trim() }),
-      })
-      await onSave()
-      onToast('Group updated')
-    }
-    catch {
-      onToast('Failed to update group')
-    }
-    finally {
-      setSaving(false)
-    }
-  }
-
-  const handleDelete = async () => {
-    if (!confirmDelete) {
-      setConfirmDelete(true)
-      return
-    }
-    try {
-      await fetch('/api/feed-groups', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: group.id }),
-      })
-      await onDelete()
-      onToast('Group deleted')
-    }
-    catch {
-      onToast('Failed to delete group')
-    }
-  }
 
   const handleAddFeed = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -555,7 +418,7 @@ function GroupDetail({
       await fetch('/api/feeds', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ groupId: group.id, name: feedName.trim(), url: feedUrl.trim() }),
+        body: JSON.stringify({ profileKey, name: feedName.trim(), url: feedUrl.trim() }),
       })
       setFeedName('')
       setFeedUrl('')
@@ -589,48 +452,22 @@ function GroupDetail({
       <div className="flex items-center justify-between border-b p-4">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ring/10 text-sm font-bold text-ring">
-            {group.name.substring(0, 2).toUpperCase()}
+            {profileKey.charAt(0).toUpperCase()}
           </span>
           <div>
-            <h2 className="text-base font-semibold">{group.name}</h2>
+            <h2 className="text-base font-semibold">Feeds</h2>
             <p className="text-sm text-muted-foreground">
-              {group.feeds.length}
+              {feeds.length}
               {' '}
               feeds
             </p>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {confirmDelete
-            ? (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-destructive">Delete?</span>
-                  <Button variant="destructive" size="sm" onClick={handleDelete}>Yes</Button>
-                  <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>No</Button>
-                </div>
-              )
-            : (
-                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={handleDelete}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              )}
         </div>
       </div>
 
       {/* Body */}
       <ScrollArea className="flex-1">
         <div className="p-6 max-w-3xl mx-auto space-y-6">
-          {/* Group name */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-muted-foreground">Group Name</label>
-            <input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-
-          {/* Feeds */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-sm font-medium text-muted-foreground">Feeds</label>
@@ -646,7 +483,7 @@ function GroupDetail({
             </div>
 
             <div className="space-y-0.5">
-              {group.feeds.map(feed => (
+              {feeds.map(feed => (
                 <div key={feed.id} className="group flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted/50">
                   <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
                   <span className="text-sm font-medium flex-1 truncate">{feed.name}</span>
@@ -659,7 +496,7 @@ function GroupDetail({
                   </button>
                 </div>
               ))}
-              {group.feeds.length === 0 && !addingFeed && (
+              {feeds.length === 0 && !addingFeed && (
                 <p className="py-3 text-sm text-muted-foreground text-center">No feeds yet. Add your first feed.</p>
               )}
             </div>
@@ -701,14 +538,6 @@ function GroupDetail({
           </div>
         </div>
       </ScrollArea>
-
-      {/* Footer */}
-      <div className="border-t p-3 flex justify-end">
-        <Button onClick={handleSave} disabled={saving} size="sm">
-          <Save className="mr-2 h-3.5 w-3.5" />
-          Save Changes
-        </Button>
-      </div>
     </>
   )
 }
@@ -717,7 +546,7 @@ function GroupDetail({
 
 export default function SettingsPage() {
   const [profiles, setProfiles] = useState<Profile[]>([])
-  const [groups, setGroups] = useState<FeedGroup[]>([])
+  const [feeds, setFeeds] = useState<Feed[]>([])
   const [selectedProfileKey, setSelectedProfileKey] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<ActiveView>({ type: 'general' })
   const [toast, setToast] = useState<string | null>(null)
@@ -729,16 +558,21 @@ export default function SettingsPage() {
     setSelectedProfileKey(prev => (!prev && data.length > 0) ? data[0].key : prev)
   }, [])
 
-  const fetchGroups = useCallback(async () => {
-    const r = await fetch('/api/feed-groups')
-    const data: FeedGroup[] = await r.json()
-    setGroups(data)
-  }, [])
+  const fetchFeeds = useCallback(async () => {
+    if (!selectedProfileKey)
+      return
+    const r = await fetch(`/api/feeds?p=${selectedProfileKey}`)
+    const data: Feed[] = await r.json()
+    setFeeds(data)
+  }, [selectedProfileKey])
 
   useEffect(() => {
     fetchProfiles().catch(console.error)
-    fetchGroups().catch(console.error)
-  }, [fetchProfiles, fetchGroups])
+  }, [fetchProfiles])
+
+  useEffect(() => {
+    fetchFeeds().catch(console.error)
+  }, [fetchFeeds])
 
   const handleSelectProfile = (key: string) => {
     setSelectedProfileKey(key)
@@ -746,10 +580,7 @@ export default function SettingsPage() {
   }
 
   const selectedProfile = profiles.find(p => p.key === selectedProfileKey) ?? null
-  const profileGroups = groups.filter(g => g.profileKey === selectedProfileKey)
-  const selectedGroup = activeView.type === 'group'
-    ? groups.find(g => g.id === activeView.groupId) ?? null
-    : null
+  const profileFeeds = feeds.filter(f => f.profileKey === selectedProfileKey)
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -782,12 +613,10 @@ export default function SettingsPage() {
         <ScrollArea className="flex-1">
           <ProfileNav
             profileKey={selectedProfileKey}
-            groups={profileGroups}
+            feeds={profileFeeds}
             activeView={activeView}
             onSelectGeneral={() => setActiveView({ type: 'general' })}
-            onSelectGroup={id => setActiveView({ type: 'group', groupId: id })}
-            onAddGroup={fetchGroups}
-            onToast={setToast}
+            onSelectFeeds={() => setActiveView({ type: 'feeds' })}
           />
         </ScrollArea>
       </div>
@@ -808,16 +637,12 @@ export default function SettingsPage() {
                 onToast={setToast}
               />
             )
-          : activeView.type === 'group' && selectedGroup
+          : activeView.type === 'feeds' && selectedProfileKey
             ? (
-                <GroupDetail
-                  group={selectedGroup}
-                  onSave={fetchGroups}
-                  onDelete={async () => {
-                    await fetchGroups()
-                    setActiveView({ type: 'general' })
-                  }}
-                  onRefresh={fetchGroups}
+                <FeedsDetail
+                  profileKey={selectedProfileKey}
+                  feeds={profileFeeds}
+                  onRefresh={fetchFeeds}
                   onToast={setToast}
                 />
               )

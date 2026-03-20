@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createFeed, deleteFeed, getFeedGroupsByProfileKey, updateFeedSorts } from '@/db'
+import { createFeed, deleteFeed, getFeedsByProfileKey, updateFeedSorts } from '@/db'
 import { createFeedSchema, deleteFeedSchema, safeParse, updateFeedSortsSchema } from '@/lib/validation'
 
 export const dynamic = 'force-dynamic'
@@ -9,9 +9,9 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const folder = searchParams.get('p') // 'f' or 'k'
 
-    const groups = getFeedGroupsByProfileKey(folder ?? 'f')
+    const feeds = getFeedsByProfileKey(folder ?? 'f')
 
-    return NextResponse.json(groups)
+    return NextResponse.json(feeds)
   }
   catch (error) {
     console.error('Error reading feeds config:', error)

@@ -1,4 +1,4 @@
-import type { Feed, FeedGroup } from '../lib/types'
+import type { Feed } from '../lib/types'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -7,7 +7,7 @@ import { and, count, desc, eq, inArray, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import * as schema from './schema'
-import { articles, feedGroups, feeds, profiles } from './schema'
+import { articles, feeds, profiles } from './schema'
 
 // Ensure data directory exists
 const DB_DIR = `${process.cwd()}/data`
@@ -390,7 +390,6 @@ export function updateProfile(key: string, data: Partial<{ sort: number, fetchIn
 }
 
 export function deleteProfileCascade(key: string): void {
-  // CASCADE constraints handle deleting feed_groups → feeds → articles automatically
   db.delete(profiles).where(eq(profiles.key, key)).run()
 }
 
@@ -406,99 +405,37 @@ export function getMinFetchInterval(): number {
   return Math.min(...allProfiles.map(p => p.fetchInterval))
 }
 
-// Feed Groups CRUD
-function mapFeedGroup(group: typeof feedGroups.$inferSelect, groupFeeds: Feed[]): FeedGroup {
-  return {
-    id: group.id,
-    name: group.name,
-    profileKey: group.profileKey,
-    sort: group.sort,
-    feeds: groupFeeds,
-  }
-}
-
+// Feeds CRUD
 function mapFeed(feed: typeof feeds.$inferSelect): Feed {
   return {
     id: feed.id,
-    groupId: feed.groupId,
+    profileKey: feed.profileKey,
     name: feed.name,
     url: feed.url,
     sort: feed.sort,
   }
 }
 
-export function getFeedGroupsByProfileKey(profileKey: string): FeedGroup[] {
-  const groups = db.select()
-    .from(feedGroups)
-    .where(eq(feedGroups.profileKey, profileKey))
-    .orderBy(feedGroups.sort)
-    .all()
-
-  const groupIds = groups.map(g => g.id)
-  if (groupIds.length === 0)
-    return []
-
-  const feedRows = db.select()
+export function getFeedsByProfileKey(profileKey: string): Feed[] {
+  return db.select()
     .from(feeds)
-    .where(inArray(feeds.groupId, groupIds))
+    .where(eq(feeds.profileKey, profileKey))
     .orderBy(feeds.sort)
     .all()
-
-  const feedsByGroup = new Map<number, Feed[]>()
-  for (const feed of feedRows) {
-    const list = feedsByGroup.get(feed.groupId) ?? []
-    list.push(mapFeed(feed))
-    feedsByGroup.set(feed.groupId, list)
-  }
-
-  return groups.map(g => mapFeedGroup(g, feedsByGroup.get(g.id) ?? []))
+    .map(mapFeed)
 }
 
-export function getAllFeedGroups(): FeedGroup[] {
-  const groups = db.select().from(feedGroups).orderBy(feedGroups.sort).all()
-  const feedRows = db.select().from(feeds).orderBy(feeds.sort).all()
-
-  const feedsByGroup = new Map<number, Feed[]>()
-  for (const feed of feedRows) {
-    const list = feedsByGroup.get(feed.groupId) ?? []
-    list.push(mapFeed(feed))
-    feedsByGroup.set(feed.groupId, list)
-  }
-
-  return groups.map(g => mapFeedGroup(g, feedsByGroup.get(g.id) ?? []))
+export function getFeedIdsByProfileKey(profileKey: string): number[] {
+  return getFeedsByProfileKey(profileKey).map(f => f.id)
 }
 
-export function createFeedGroup(data: { name: string, profileKey: string, sort: number }): FeedGroup {
-  const result = db.insert(feedGroups).values(data).returning().get()
-  if (!result)
-    throw new Error('Failed to create feed group')
-  return mapFeedGroup(result, [])
+export function getAllFeeds(): Feed[] {
+  return db.select().from(feeds).orderBy(feeds.sort).all().map(mapFeed)
 }
 
-export function updateFeedGroup(id: number, data: Partial<{ name: string, profileKey: string, sort: number }>): FeedGroup {
-  const result = db.update(feedGroups).set(data).where(eq(feedGroups.id, id)).returning().get()
-  if (!result)
-    throw new Error(`Feed group not found: ${id}`)
-  const groupFeeds = db.select().from(feeds).where(eq(feeds.groupId, id)).orderBy(feeds.sort).all().map(mapFeed)
-  return mapFeedGroup(result, groupFeeds)
-}
-
-export function deleteFeedGroup(id: number): void {
-  db.delete(feedGroups).where(eq(feedGroups.id, id)).run()
-}
-
-export function updateFeedGroupSorts(sorts: { id: number, sort: number }[]): void {
-  db.transaction((tx) => {
-    for (const { id, sort } of sorts) {
-      tx.update(feedGroups).set({ sort }).where(eq(feedGroups.id, id)).run()
-    }
-  })
-}
-
-// Feeds CRUD
-export function createFeed(data: { groupId: number, name: string, url: string, sort: number }): Feed {
+export function createFeed(data: { profileKey: string, name: string, url: string, sort: number }): Feed {
   const result = db.insert(feeds).values({
-    groupId: data.groupId,
+    profileKey: data.profileKey,
     name: data.name,
     url: data.url,
     sort: data.sort,
@@ -508,10 +445,8 @@ export function createFeed(data: { groupId: number, name: string, url: string, s
   return mapFeed(result)
 }
 
-export function updateFeed(id: number, data: Partial<{ groupId: number, name: string, url: string, sort: number }>): Feed {
+export function updateFeed(id: number, data: Partial<{ name: string, url: string, sort: number }>): Feed {
   const updateData: Partial<typeof feeds.$inferInsert> = {}
-  if (data.groupId !== undefined)
-    updateData.groupId = data.groupId
   if (data.name !== undefined)
     updateData.name = data.name
   if (data.url !== undefined)
@@ -535,30 +470,6 @@ export function updateFeedSorts(sorts: { id: number, sort: number }[]): void {
       tx.update(feeds).set({ sort }).where(eq(feeds.id, id)).run()
     }
   })
-}
-
-export function getAllFeeds(): Feed[] {
-  return db.select().from(feeds).orderBy(feeds.sort).all().map(mapFeed)
-}
-
-export function getFeedsByProfileKey(profileKey: string): Feed[] {
-  return db.select({
-    id: feeds.id,
-    groupId: feeds.groupId,
-    name: feeds.name,
-    url: feeds.url,
-    sort: feeds.sort,
-  })
-    .from(feeds)
-    .innerJoin(feedGroups, eq(feeds.groupId, feedGroups.id))
-    .where(eq(feedGroups.profileKey, profileKey))
-    .orderBy(feeds.sort)
-    .all()
-    .map(mapFeed)
-}
-
-export function getFeedIdsByProfileKey(profileKey: string): number[] {
-  return getFeedsByProfileKey(profileKey).map(f => f.id)
 }
 
 // Health check

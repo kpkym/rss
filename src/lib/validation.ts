@@ -63,27 +63,9 @@ export const markSingleReadSchema = z.object({
 
 export type MarkSingleReadInput = z.infer<typeof markSingleReadSchema>
 
-// Feed group schemas
-export const createFeedGroupSchema = z.object({
-  name: z.string().min(1).max(255),
-  profileKey: z.string().min(1).max(32),
-  sort: z.number().int().nonnegative().optional().default(0),
-})
-
-export const updateFeedGroupSchema = z.object({
-  id: z.number().int().positive(),
-  name: z.string().min(1).max(255).optional(),
-  profileKey: z.string().min(1).max(32).optional(),
-  sort: z.number().int().nonnegative().optional(),
-})
-
-export const deleteFeedGroupSchema = z.object({
-  id: z.number().int().positive(),
-})
-
 // Feed schemas
 export const createFeedSchema = z.object({
-  groupId: z.number().int().positive(),
+  profileKey: z.string().min(1).max(32),
   name: z.string().min(1).max(255),
   url: z.string().url().max(2048),
   sort: z.number().int().nonnegative().optional().default(0),
@@ -95,13 +77,6 @@ export const deleteFeedSchema = z.object({
 
 export const updateFeedSortsSchema = z.object({
   feeds: z.array(z.object({
-    id: z.number().int().positive(),
-    sort: z.number().int().nonnegative(),
-  })).min(1),
-})
-
-export const updateGroupSortsSchema = z.object({
-  groups: z.array(z.object({
     id: z.number().int().positive(),
     sort: z.number().int().nonnegative(),
   })).min(1),

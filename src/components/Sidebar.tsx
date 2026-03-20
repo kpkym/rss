@@ -1,7 +1,7 @@
 'use client'
 
-import type { FeedGroup, Profile, UnreadCounts } from '@/lib/types'
-import { CalendarIcon, CheckCheck, ChevronDown, RefreshCw, Rss, Settings, Star } from 'lucide-react'
+import type { Feed, Profile, UnreadCounts } from '@/lib/types'
+import { CalendarIcon, CheckCheck, RefreshCw, Rss, Settings, Star } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -25,7 +25,7 @@ const Calendar = dynamic(
 type FilterMode = 'all' | 'favorites' | 'unread'
 
 interface SidebarProps {
-  feedGroups: FeedGroup[]
+  feeds: Feed[]
   selectedFeedId: number | null
   onSelectFeedId: (feedId: number | null) => void
   filterMode: FilterMode
@@ -50,7 +50,7 @@ function UnreadBadge({ count }: { count: number }) {
   )
 }
 
-export function Sidebar({ feedGroups, selectedFeedId, onSelectFeedId, filterMode, onSelectFilterMode, onRefresh, onMarkAllRead, lastSync, unreadCounts, favoriteCount: _favoriteCount, selectedDate, onSelectDate, profiles }: SidebarProps) {
+export function Sidebar({ feeds, selectedFeedId, onSelectFeedId, filterMode, onSelectFilterMode, onRefresh, onMarkAllRead, lastSync, unreadCounts, favoriteCount: _favoriteCount, selectedDate, onSelectDate, profiles }: SidebarProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const currentFolder = searchParams.get('p') || 'f'
@@ -137,27 +137,19 @@ export function Sidebar({ feedGroups, selectedFeedId, onSelectFeedId, filterMode
             <p className="px-3 text-xs font-medium text-muted-foreground mb-2">
               FEEDS
             </p>
-            {feedGroups.map(group => (
-              <div key={group.id}>
-                <div className="flex items-center gap-1 px-2 py-1.5 mt-2 first:mt-0 rounded-md bg-muted/50">
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                  <span className="text-xs font-medium text-muted-foreground uppercase">{group.name}</span>
-                </div>
-                {group.feeds.map(feed => (
-                  <div key={feed.id} className="flex items-center gap-1 mb-1">
-                    <Button
-                      variant={selectedFeedId === feed.id ? 'secondary' : 'ghost'}
-                      className={cn(
-                        'flex-1 justify-start',
-                        selectedFeedId === feed.id && 'bg-secondary',
-                      )}
-                      onClick={() => onSelectFeedId(selectedFeedId === feed.id ? null : feed.id)}
-                    >
-                      <span className="truncate">{feed.name}</span>
-                      <UnreadBadge count={unreadCounts?.byFeed[feed.id] || 0} />
-                    </Button>
-                  </div>
-                ))}
+            {feeds.map(feed => (
+              <div key={feed.id} className="flex items-center gap-1 mb-1">
+                <Button
+                  variant={selectedFeedId === feed.id ? 'secondary' : 'ghost'}
+                  className={cn(
+                    'flex-1 justify-start',
+                    selectedFeedId === feed.id && 'bg-secondary',
+                  )}
+                  onClick={() => onSelectFeedId(selectedFeedId === feed.id ? null : feed.id)}
+                >
+                  <span className="truncate">{feed.name}</span>
+                  <UnreadBadge count={unreadCounts?.byFeed[feed.id] || 0} />
+                </Button>
               </div>
             ))}
           </div>

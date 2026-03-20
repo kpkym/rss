@@ -9,18 +9,10 @@ export interface Profile {
 
 export interface Feed {
   id: number
-  groupId: number
+  profileKey: string
   name: string
   url: string
   sort: number
-}
-
-export interface FeedGroup {
-  id: number
-  name: string
-  profileKey: string
-  sort: number
-  feeds: Feed[]
 }
 
 export interface Article {

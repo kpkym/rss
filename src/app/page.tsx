@@ -27,7 +27,7 @@ function HomeContent() {
   const folder = searchParams.get('p') // 'f' or 'k'
 
   // Custom hooks for state management
-  const { feedGroups, fetchFeeds } = useFeeds({ folder })
+  const { feeds, fetchFeeds } = useFeeds({ folder })
 
   const {
     articles,
@@ -169,7 +169,7 @@ function HomeContent() {
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar
-        feedGroups={feedGroups}
+        feeds={feeds}
         selectedFeedId={selectedFeedId}
         onSelectFeedId={setSelectedFeedId}
         filterMode={filterMode}
