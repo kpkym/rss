@@ -1,28 +1,10 @@
 'use client'
 
-import type { DragEndEvent } from '@dnd-kit/core'
 import type { FeedGroup, Profile, UnreadCounts } from '@/lib/types'
-import {
-  closestCenter,
-  DndContext,
-
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core'
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
-import { CalendarIcon, CheckCheck, RefreshCw, Rss, Settings, Star } from 'lucide-react'
+import { CalendarIcon, CheckCheck, ChevronDown, RefreshCw, Rss, Settings, Star } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { SortableFeedItem } from '@/components/SortableFeedItem'
-import { SortableGroupHeader } from '@/components/SortableGroupHeader'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -50,8 +32,6 @@ interface SidebarProps {
   onSelectFilterMode: (mode: FilterMode) => void
   onRefresh?: () => void
   onMarkAllRead?: () => void
-  onReorderFeeds?: (groupId: number, feedSorts: { id: number, sort: number }[]) => void
-  onReorderGroups?: (groupSorts: { id: number, sort: number }[]) => void
   lastSync?: Date | null
   unreadCounts?: UnreadCounts
   favoriteCount?: number
@@ -70,31 +50,10 @@ function UnreadBadge({ count }: { count: number }) {
   )
 }
 
-export function Sidebar({ feedGroups, selectedFeedId, onSelectFeedId, filterMode, onSelectFilterMode, onRefresh, onMarkAllRead, onReorderFeeds, onReorderGroups, lastSync, unreadCounts, favoriteCount: _favoriteCount, selectedDate, onSelectDate, profiles }: SidebarProps) {
+export function Sidebar({ feedGroups, selectedFeedId, onSelectFeedId, filterMode, onSelectFilterMode, onRefresh, onMarkAllRead, lastSync, unreadCounts, favoriteCount: _favoriteCount, selectedDate, onSelectDate, profiles }: SidebarProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const currentFolder = searchParams.get('p') || 'f'
-
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  )
-
-  // Handle group reorder
-  const handleGroupDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event
-    if (over && active.id !== over.id) {
-      const oldIndex = feedGroups.findIndex(g => g.id === active.id)
-      const newIndex = feedGroups.findIndex(g => g.id === over.id)
-      const reorderedGroups = arrayMove(feedGroups, oldIndex, newIndex).map((group, index) => ({
-        id: group.id,
-        sort: index + 1,
-      }))
-      onReorderGroups?.(reorderedGroups)
-    }
-  }
 
   return (
     <div className="flex h-full w-64 flex-col border-r bg-sidebar">
@@ -178,58 +137,29 @@ export function Sidebar({ feedGroups, selectedFeedId, onSelectFeedId, filterMode
             <p className="px-3 text-xs font-medium text-muted-foreground mb-2">
               FEEDS
             </p>
-            {/* Outer DndContext for reordering feed groups */}
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleGroupDragEnd}
-            >
-              <SortableContext
-                items={feedGroups.map(g => g.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {feedGroups.map(group => (
-                  <div key={group.id}>
-                    <SortableGroupHeader
-                      groupId={group.id}
-                      groupName={group.name}
-                    />
-                    {/* Inner DndContext for reordering feeds within this group */}
-                    <DndContext
-                      sensors={sensors}
-                      collisionDetection={closestCenter}
-                      onDragEnd={(event) => {
-                        const { active, over } = event
-                        if (over && active.id !== over.id) {
-                          const oldIndex = group.feeds.findIndex(f => f.id === active.id)
-                          const newIndex = group.feeds.findIndex(f => f.id === over.id)
-                          const feedSorts = arrayMove(group.feeds, oldIndex, newIndex).map((feed, index) => ({
-                            id: feed.id,
-                            sort: index + 1,
-                          }))
-                          onReorderFeeds?.(group.id, feedSorts)
-                        }
-                      }}
+            {feedGroups.map(group => (
+              <div key={group.id}>
+                <div className="flex items-center gap-1 px-2 py-1.5 mt-2 first:mt-0 rounded-md bg-muted/50">
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  <span className="text-xs font-medium text-muted-foreground uppercase">{group.name}</span>
+                </div>
+                {group.feeds.map(feed => (
+                  <div key={feed.id} className="flex items-center gap-1 mb-1">
+                    <Button
+                      variant={selectedFeedId === feed.id ? 'secondary' : 'ghost'}
+                      className={cn(
+                        'flex-1 justify-start',
+                        selectedFeedId === feed.id && 'bg-secondary',
+                      )}
+                      onClick={() => onSelectFeedId(selectedFeedId === feed.id ? null : feed.id)}
                     >
-                      <SortableContext
-                        items={group.feeds.map(f => f.id)}
-                        strategy={verticalListSortingStrategy}
-                      >
-                        {group.feeds.map(feed => (
-                          <SortableFeedItem
-                            key={feed.id}
-                            feed={feed}
-                            isSelected={selectedFeedId === feed.id}
-                            unreadCount={unreadCounts?.byFeed[feed.id] || 0}
-                            onSelect={() => onSelectFeedId(selectedFeedId === feed.id ? null : feed.id)}
-                          />
-                        ))}
-                      </SortableContext>
-                    </DndContext>
+                      <span className="truncate">{feed.name}</span>
+                      <UnreadBadge count={unreadCounts?.byFeed[feed.id] || 0} />
+                    </Button>
                   </div>
                 ))}
-              </SortableContext>
-            </DndContext>
+              </div>
+            ))}
           </div>
         </div>
       </ScrollArea>

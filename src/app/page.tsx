@@ -27,7 +27,7 @@ function HomeContent() {
   const folder = searchParams.get('p') // 'f' or 'k'
 
   // Custom hooks for state management
-  const { feedGroups, fetchFeeds, reorderFeeds, reorderGroups } = useFeeds({ folder })
+  const { feedGroups, fetchFeeds } = useFeeds({ folder })
 
   const {
     articles,
@@ -176,8 +176,6 @@ function HomeContent() {
         onSelectFilterMode={setFilterMode}
         onRefresh={handleRefresh}
         onMarkAllRead={handleMarkAllRead}
-        onReorderFeeds={reorderFeeds}
-        onReorderGroups={reorderGroups}
         lastSync={lastSync}
         unreadCounts={unreadCounts}
         favoriteCount={favoriteCount}
