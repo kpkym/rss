@@ -75,6 +75,12 @@ export const deleteFeedSchema = z.object({
   id: z.number().int().positive(),
 })
 
+export const updateFeedSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string().min(1).max(255).optional(),
+  url: z.string().url().max(2048).optional(),
+})
+
 export const updateFeedSortsSchema = z.object({
   feeds: z.array(z.object({
     id: z.number().int().positive(),

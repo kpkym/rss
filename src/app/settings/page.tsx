@@ -1,7 +1,11 @@
 'use client'
 
+import type { DragEndEvent } from '@dnd-kit/core'
 import type { Feed, Profile } from '@/lib/types'
-import { ArrowLeft, Plus, Save, Settings, Trash2, X } from 'lucide-react'
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { ArrowLeft, GripVertical, Pencil, Plus, Save, Settings, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -393,6 +397,110 @@ function ProfileDetail({
   )
 }
 
+// ─── SortableFeedItem ────────────────────────────────────────────────────────
+
+function SortableFeedItem({
+  feed,
+  editingId,
+  onEdit,
+  onSave,
+  onCancelEdit,
+  onDelete,
+}: {
+  feed: Feed
+  editingId: number | null
+  onEdit: (feed: Feed) => void
+  onSave: (id: number, name: string, url: string) => void
+  onCancelEdit: () => void
+  onDelete: (id: number) => void
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: feed.id })
+
+  const [editName, setEditName] = useState(feed.name)
+  const [editUrl, setEditUrl] = useState(feed.url)
+  const isEditing = editingId === feed.id
+
+  useEffect(() => {
+    if (isEditing) {
+      setEditName(feed.name)
+      setEditUrl(feed.url)
+    }
+  }, [isEditing, feed.name, feed.url])
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  }
+
+  if (isEditing) {
+    return (
+      <div ref={setNodeRef} style={style} className="flex items-center gap-2 rounded-md px-3 py-2 bg-muted/30">
+        <GripVertical className="h-4 w-4 text-muted-foreground/30 shrink-0" />
+        <form
+          className="flex-1 flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onSave(feed.id, editName.trim(), editUrl.trim())
+          }}
+        >
+          <input
+            autoFocus
+            value={editName}
+            onChange={e => setEditName(e.target.value)}
+            placeholder="Feed name"
+            onKeyDown={e => e.key === 'Escape' && onCancelEdit()}
+            className="rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring w-32"
+          />
+          <input
+            value={editUrl}
+            onChange={e => setEditUrl(e.target.value)}
+            placeholder="Feed URL"
+            onKeyDown={e => e.key === 'Escape' && onCancelEdit()}
+            className="rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring flex-1 min-w-[160px]"
+          />
+          <Button type="submit" size="sm" className="h-7 px-2" disabled={!editName.trim() || !editUrl.trim()}>
+            <Save className="h-3.5 w-3.5" />
+          </Button>
+          <Button type="button" variant="ghost" size="sm" className="h-7 px-1" onClick={onCancelEdit}>
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        </form>
+      </div>
+    )
+  }
+
+  return (
+    <div ref={setNodeRef} style={style} className="group flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted/50">
+      <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground shrink-0 touch-none">
+        <GripVertical className="h-4 w-4" />
+      </button>
+      <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+      <span className="text-sm font-medium flex-1 truncate">{feed.name}</span>
+      <span className="text-xs text-muted-foreground truncate max-w-[200px]">{feed.url}</span>
+      <button
+        onClick={() => onEdit(feed)}
+        className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+      >
+        <Pencil className="h-3.5 w-3.5" />
+      </button>
+      <button
+        onClick={() => onDelete(feed.id)}
+        className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  )
+}
+
 // ─── FeedsDetail (Right Panel — Feeds) ──────────────────────────────────────
 
 function FeedsDetail({
@@ -409,6 +517,44 @@ function FeedsDetail({
   const [addingFeed, setAddingFeed] = useState(false)
   const [feedName, setFeedName] = useState('')
   const [feedUrl, setFeedUrl] = useState('')
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [localFeeds, setLocalFeeds] = useState(feeds)
+
+  useEffect(() => {
+    setLocalFeeds(feeds)
+  }, [feeds])
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event
+    if (!over || active.id === over.id)
+      return
+
+    const oldIndex = localFeeds.findIndex(f => f.id === active.id)
+    const newIndex = localFeeds.findIndex(f => f.id === over.id)
+    const reordered = arrayMove(localFeeds, oldIndex, newIndex)
+    setLocalFeeds(reordered)
+
+    try {
+      await fetch('/api/feeds', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          feeds: reordered.map((f, i) => ({ id: f.id, sort: i })),
+        }),
+      })
+      await onRefresh()
+      onToast('Feed order updated')
+    }
+    catch {
+      setLocalFeeds(feeds)
+      onToast('Failed to reorder feeds')
+    }
+  }
 
   const handleAddFeed = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -428,6 +574,24 @@ function FeedsDetail({
     }
     catch {
       onToast('Failed to add feed')
+    }
+  }
+
+  const handleEditFeed = async (id: number, name: string, url: string) => {
+    if (!name || !url)
+      return
+    try {
+      await fetch('/api/feeds', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, name, url }),
+      })
+      setEditingId(null)
+      await onRefresh()
+      onToast('Feed updated')
+    }
+    catch {
+      onToast('Failed to update feed')
     }
   }
 
@@ -457,7 +621,7 @@ function FeedsDetail({
           <div>
             <h2 className="text-base font-semibold">Feeds</h2>
             <p className="text-sm text-muted-foreground">
-              {feeds.length}
+              {localFeeds.length}
               {' '}
               feeds
             </p>
@@ -482,24 +646,31 @@ function FeedsDetail({
               )}
             </div>
 
-            <div className="space-y-0.5">
-              {feeds.map(feed => (
-                <div key={feed.id} className="group flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted/50">
-                  <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
-                  <span className="text-sm font-medium flex-1 truncate">{feed.name}</span>
-                  <span className="text-xs text-muted-foreground truncate max-w-[200px]">{feed.url}</span>
-                  <button
-                    onClick={() => handleDeleteFeed(feed.id)}
-                    className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext items={localFeeds.map(f => f.id)} strategy={verticalListSortingStrategy}>
+                <div className="space-y-0.5">
+                  {localFeeds.map(feed => (
+                    <SortableFeedItem
+                      key={feed.id}
+                      feed={feed}
+                      editingId={editingId}
+                      onEdit={f => setEditingId(f.id)}
+                      onSave={handleEditFeed}
+                      onCancelEdit={() => setEditingId(null)}
+                      onDelete={handleDeleteFeed}
+                    />
+                  ))}
+                  {localFeeds.length === 0 && !addingFeed && (
+                    <p className="py-3 text-sm text-muted-foreground text-center">No feeds yet. Add your first feed.</p>
+                  )}
                 </div>
-              ))}
-              {feeds.length === 0 && !addingFeed && (
-                <p className="py-3 text-sm text-muted-foreground text-center">No feeds yet. Add your first feed.</p>
-              )}
-            </div>
+              </SortableContext>
+            </DndContext>
 
             {addingFeed && (
               <form onSubmit={handleAddFeed} className="mt-2 flex flex-wrap items-center gap-2">

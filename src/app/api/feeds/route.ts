@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { createFeed, deleteFeed, getFeedsByProfileKey, updateFeedSorts } from '@/db'
-import { createFeedSchema, deleteFeedSchema, safeParse, updateFeedSortsSchema } from '@/lib/validation'
+import { createFeed, deleteFeed, getFeedsByProfileKey, updateFeed, updateFeedSorts } from '@/db'
+import { createFeedSchema, deleteFeedSchema, safeParse, updateFeedSchema, updateFeedSortsSchema } from '@/lib/validation'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,6 +54,25 @@ export async function POST(request: Request) {
   catch (error) {
     console.error('Error creating feed:', error)
     return NextResponse.json({ error: 'Failed to create feed' }, { status: 500 })
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json()
+    const result = safeParse(body, updateFeedSchema)
+    if (!result.success) {
+      return NextResponse.json(
+        { error: 'Invalid request', details: result.error.flatten() },
+        { status: 400 },
+      )
+    }
+    const feed = updateFeed(result.data.id, result.data)
+    return NextResponse.json(feed)
+  }
+  catch (error) {
+    console.error('Error updating feed:', error)
+    return NextResponse.json({ error: 'Failed to update feed' }, { status: 500 })
   }
 }
 
