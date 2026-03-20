@@ -97,10 +97,10 @@ function ProfileList({
                 setNewKey('')
               }
             }}
-            className="flex-1 min-w-0 rounded border border-input bg-background px-2 py-1 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-ring"
+            className="flex-1 min-w-0 rounded border border-input bg-background px-2 py-1 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-ring"
           />
-          <Button type="submit" size="sm" className="h-6 px-2 text-xs" disabled={!newKey.trim()}>
-            <Save className="h-3 w-3" />
+          <Button type="submit" size="sm" className="h-7 px-2 text-sm" disabled={!newKey.trim()}>
+            <Save className="h-3.5 w-3.5" />
           </Button>
           <Button
             type="button"
@@ -127,17 +127,17 @@ function ProfileList({
               : 'hover:bg-background/50'
           }`}
         >
-          <span className={`flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold ${
+          <span className={`flex h-7 w-7 items-center justify-center rounded-md text-sm font-bold ${
             selectedKey === profile.key ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
           }`}
           >
             {profile.key.charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0">
-            <div className={`text-xs font-medium font-mono ${selectedKey === profile.key ? 'text-foreground' : 'text-muted-foreground'}`}>
+            <div className={`text-sm font-medium font-mono ${selectedKey === profile.key ? 'text-foreground' : 'text-muted-foreground'}`}>
               {profile.key}
             </div>
-            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span>
                 {profile.fetchInterval}
                 min
@@ -149,7 +149,7 @@ function ProfileList({
       ))}
 
       {profiles.length === 0 && !adding && (
-        <p className="px-2 py-4 text-xs text-muted-foreground text-center">No profiles yet</p>
+        <p className="px-2 py-4 text-sm text-muted-foreground text-center">No profiles yet</p>
       )}
     </div>
   )
@@ -209,7 +209,7 @@ function ProfileNav({
     <div className="py-2">
       {/* General nav */}
       <div className="px-3 pb-1">
-        <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Settings</span>
+        <span className="text-xs text-muted-foreground uppercase tracking-wide">Settings</span>
       </div>
       <div className="px-2">
         <button
@@ -226,7 +226,7 @@ function ProfileNav({
           >
             <Settings className="h-3.5 w-3.5" />
           </span>
-          <span className={`text-xs font-medium ${activeView.type === 'general' ? 'text-foreground' : 'text-muted-foreground'}`}>
+          <span className={`text-sm font-medium ${activeView.type === 'general' ? 'text-foreground' : 'text-muted-foreground'}`}>
             General
           </span>
         </button>
@@ -237,7 +237,7 @@ function ProfileNav({
 
       {/* Feed Groups */}
       <div className="px-3 pb-1 flex items-center justify-between">
-        <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Feed Groups</span>
+        <span className="text-xs text-muted-foreground uppercase tracking-wide">Feed Groups</span>
         <button
           onClick={() => setAdding(true)}
           className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -259,10 +259,10 @@ function ProfileNav({
                 setNewName('')
               }
             }}
-            className="flex-1 min-w-0 rounded border border-input bg-background px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+            className="flex-1 min-w-0 rounded border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
           />
-          <Button type="submit" size="sm" className="h-6 px-2 text-xs" disabled={!newName.trim()}>
-            <Save className="h-3 w-3" />
+          <Button type="submit" size="sm" className="h-7 px-2 text-sm" disabled={!newName.trim()}>
+            <Save className="h-3.5 w-3.5" />
           </Button>
           <Button
             type="button"
@@ -290,7 +290,7 @@ function ProfileNav({
                 : 'hover:bg-background/50'
             }`}
           >
-            <span className={`flex h-7 w-7 items-center justify-center rounded-md text-[10px] font-bold ${
+            <span className={`flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold ${
               activeView.type === 'group' && activeView.groupId === group.id
                 ? 'bg-ring/10 text-ring'
                 : 'bg-muted text-muted-foreground'
@@ -299,13 +299,13 @@ function ProfileNav({
               {group.name.substring(0, 2).toUpperCase()}
             </span>
             <div className="min-w-0">
-              <div className={`text-xs font-medium truncate ${
+              <div className={`text-sm font-medium truncate ${
                 activeView.type === 'group' && activeView.groupId === group.id ? 'text-foreground' : 'text-muted-foreground'
               }`}
               >
                 {group.name}
               </div>
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {group.feeds.length}
                 {' '}
                 feeds
@@ -314,7 +314,7 @@ function ProfileNav({
           </button>
         ))}
         {groups.length === 0 && !adding && (
-          <p className="px-2 py-3 text-xs text-muted-foreground text-center">No groups yet</p>
+          <p className="px-2 py-3 text-sm text-muted-foreground text-center">No groups yet</p>
         )}
       </div>
     </div>
@@ -403,8 +403,8 @@ function ProfileDetail({
           {profile.key.charAt(0).toUpperCase()}
         </span>
         <div>
-          <h2 className="text-sm font-semibold font-mono text-foreground">{profile.key}</h2>
-          <p className="text-xs text-muted-foreground">Profile settings</p>
+          <h2 className="text-base font-semibold font-mono text-foreground">{profile.key}</h2>
+          <p className="text-sm text-muted-foreground">Profile settings</p>
         </div>
       </div>
 
@@ -412,7 +412,7 @@ function ProfileDetail({
       <ScrollArea className="flex-1">
         <div className="p-5 space-y-5">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Fetch Interval</label>
+            <label className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Fetch Interval</label>
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -421,7 +421,7 @@ function ProfileDetail({
                 onChange={e => setForm(f => ({ ...f, fetchInterval: Number(e.target.value) }))}
                 className="w-20 rounded-md border border-input bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
               />
-              <span className="text-xs text-muted-foreground">minutes</span>
+              <span className="text-sm text-muted-foreground">minutes</span>
             </div>
           </div>
 
@@ -437,7 +437,7 @@ function ProfileDetail({
 
           {form.aiEnabled && (
             <div className="space-y-1.5">
-              <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">System Prompt</label>
+              <label className="text-sm font-medium uppercase tracking-wide text-muted-foreground">System Prompt</label>
               <textarea
                 rows={8}
                 value={form.aiSystemPrompt ?? ''}
@@ -459,13 +459,13 @@ function ProfileDetail({
           confirmDelete
             ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-destructive">Delete?</span>
-                  <Button variant="destructive" size="sm" className="h-7 text-xs" onClick={handleDelete}>Yes</Button>
-                  <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setConfirmDelete(false)}>No</Button>
+                  <span className="text-sm text-destructive">Delete?</span>
+                  <Button variant="destructive" size="sm" className="h-7 text-sm" onClick={handleDelete}>Yes</Button>
+                  <Button variant="ghost" size="sm" className="h-7 text-sm" onClick={() => setConfirmDelete(false)}>No</Button>
                 </div>
               )
             : (
-                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive text-xs" onClick={handleDelete}>
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive text-sm" onClick={handleDelete}>
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete
                 </Button>
@@ -584,12 +584,12 @@ function GroupDetail({
     <>
       {/* Header */}
       <div className="flex items-center gap-3 border-b px-5 py-4">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ring/10 text-xs font-bold text-ring">
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ring/10 text-sm font-bold text-ring">
           {group.name.substring(0, 2).toUpperCase()}
         </span>
         <div>
-          <h2 className="text-sm font-semibold text-foreground">{group.name}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="text-base font-semibold text-foreground">{group.name}</h2>
+          <p className="text-sm text-muted-foreground">
             {group.feeds.length}
             {' '}
             feeds
@@ -602,7 +602,7 @@ function GroupDetail({
         <div className="p-5 space-y-4">
           {/* Group name */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Group Name</label>
+            <label className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Group Name</label>
             <input
               value={name}
               onChange={e => setName(e.target.value)}
@@ -615,13 +615,13 @@ function GroupDetail({
 
           {/* Feeds */}
           <div>
-            <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Feeds</label>
+            <label className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Feeds</label>
             <div className="mt-2 space-y-0.5">
               {group.feeds.map(feed => (
                 <div key={feed.id} className="group flex items-center gap-2 rounded-md px-2.5 py-2 hover:bg-muted/30">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-                  <span className="text-xs font-medium text-foreground flex-1">{feed.name}</span>
-                  <span className="text-[10px] text-muted-foreground truncate max-w-[180px]">{feed.url}</span>
+                  <span className="text-sm font-medium text-foreground flex-1">{feed.name}</span>
+                  <span className="text-xs text-muted-foreground truncate max-w-[180px]">{feed.url}</span>
                   <button
                     onClick={() => handleDeleteFeed(feed.id)}
                     className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
@@ -631,7 +631,7 @@ function GroupDetail({
                 </div>
               ))}
               {group.feeds.length === 0 && !addingFeed && (
-                <p className="py-3 text-xs text-muted-foreground text-center">No feeds yet. Add your first feed.</p>
+                <p className="py-3 text-sm text-muted-foreground text-center">No feeds yet. Add your first feed.</p>
               )}
             </div>
 
@@ -643,16 +643,16 @@ function GroupDetail({
                       placeholder="Feed name"
                       value={feedName}
                       onChange={e => setFeedName(e.target.value)}
-                      className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-ring w-32"
+                      className="rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring w-32"
                     />
                     <input
                       placeholder="Feed URL"
                       value={feedUrl}
                       onChange={e => setFeedUrl(e.target.value)}
-                      className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-ring flex-1 min-w-[160px]"
+                      className="rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring flex-1 min-w-[160px]"
                     />
-                    <Button type="submit" size="sm" className="h-6 px-2 text-xs" disabled={!feedName.trim() || !feedUrl.trim()}>
-                      <Save className="h-3 w-3" />
+                    <Button type="submit" size="sm" className="h-7 px-2 text-sm" disabled={!feedName.trim() || !feedUrl.trim()}>
+                      <Save className="h-3.5 w-3.5" />
                       Add
                     </Button>
                     <Button
@@ -673,7 +673,7 @@ function GroupDetail({
               : (
                   <button
                     onClick={() => setAddingFeed(true)}
-                    className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                    className="mt-1 flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add feed
@@ -692,13 +692,13 @@ function GroupDetail({
         {confirmDelete
           ? (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-destructive">Delete group?</span>
-                <Button variant="destructive" size="sm" className="h-7 text-xs" onClick={handleDelete}>Yes</Button>
-                <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setConfirmDelete(false)}>No</Button>
+                <span className="text-sm text-destructive">Delete group?</span>
+                <Button variant="destructive" size="sm" className="h-7 text-sm" onClick={handleDelete}>Yes</Button>
+                <Button variant="ghost" size="sm" className="h-7 text-sm" onClick={() => setConfirmDelete(false)}>No</Button>
               </div>
             )
           : (
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive text-xs" onClick={handleDelete}>
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive text-sm" onClick={handleDelete}>
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete
               </Button>
@@ -747,14 +747,14 @@ export default function SettingsPage() {
     : null
 
   return (
-    <div className="flex h-screen bg-background text-foreground">
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
       {/* Left: Profiles */}
-      <div className="w-[170px] shrink-0 border-r bg-muted/50 flex flex-col">
+      <div className="w-64 shrink-0 border-r bg-sidebar flex flex-col">
         <div className="flex items-center gap-2 border-b px-3 py-3">
           <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
             <Link href="/"><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
-          <h1 className="text-sm font-semibold flex-1">Profiles</h1>
+          <h1 className="text-base font-semibold flex-1">Profiles</h1>
         </div>
         <ScrollArea className="flex-1">
           <ProfileList
@@ -768,7 +768,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Middle: Nav */}
-      <div className="w-[200px] shrink-0 border-r bg-muted/30 flex flex-col">
+      <div className="w-80 shrink-0 border-r flex flex-col overflow-hidden">
         <ScrollArea className="flex-1">
           <ProfileNav
             profileKey={selectedProfileKey}
@@ -783,7 +783,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Right: Detail */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col overflow-hidden">
         {activeView.type === 'general' && selectedProfile
           ? (
               <ProfileDetail
