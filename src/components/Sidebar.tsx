@@ -167,7 +167,7 @@ export function Sidebar({ feeds, selectedFeedId, onSelectFeedId, filterMode, onS
                 size="icon"
                 className={cn(
                   'h-8 w-8 text-xs font-bold',
-                  currentFolder === profile.key && 'ring-1 ring-primary',
+                  currentFolder === profile.key && 'bg-accent',
                 )}
                 onClick={() => router.push(`/?p=${profile.key}`)}
                 title={profile.key}

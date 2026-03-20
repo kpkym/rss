@@ -50,7 +50,7 @@ function InlineAddForm({
   className?: string
 }) {
   return (
-    <form onSubmit={onSubmit} className={cn('flex items-center gap-1', className)}>
+    <form onSubmit={onSubmit} className={cn('flex items-center gap-1 outline-none', className)}>
       <input
         autoFocus
         placeholder={placeholder}
@@ -148,7 +148,7 @@ function ProfileList({
           variant={selectedKey === profile.key ? 'secondary' : 'ghost'}
           className={cn(
             'w-full justify-start mb-0.5 h-auto py-2',
-            selectedKey === profile.key && 'ring-1 ring-primary',
+            selectedKey === profile.key && 'bg-accent',
           )}
           onClick={() => onSelect(profile.key)}
         >
@@ -210,7 +210,7 @@ function ProfileNav({
         variant={activeView.type === 'general' ? 'secondary' : 'ghost'}
         className={cn(
           'w-full justify-start mb-1',
-          activeView.type === 'general' && 'ring-1 ring-primary',
+          activeView.type === 'general' && 'bg-accent',
         )}
         onClick={onSelectGeneral}
       >
@@ -222,7 +222,7 @@ function ProfileNav({
         variant={activeView.type === 'feeds' ? 'secondary' : 'ghost'}
         className={cn(
           'w-full justify-start mb-1',
-          activeView.type === 'feeds' && 'ring-1 ring-primary',
+          activeView.type === 'feeds' && 'bg-accent',
         )}
         onClick={onSelectFeeds}
       >
