@@ -255,24 +255,22 @@ export function ArticleList({
             onClick={onToggleMultiSelectMode}
           >
             <CheckSquare className="h-4 w-4 mr-1" />
-            {isMultiSelectMode ? '退出选择' : '批量选择'}
+            {isMultiSelectMode ? 'Exit Selection' : 'Batch Select'}
           </Button>
 
           {isMultiSelectMode && selectedArticleIds && selectedArticleIds.size > 0 && (
             <>
               <span className="text-sm text-muted-foreground">
-                已选
-                {' '}
                 {selectedArticleIds.size}
                 {' '}
-                篇
+                selected
               </span>
 
               {batchAnalysisState?.isActive
                 ? (
                     <>
                       <span className="text-sm text-primary">
-                        分析中
+                        Analyzing
                         {' '}
                         {batchAnalysisState.currentIndex}
                         /
@@ -284,7 +282,7 @@ export function ArticleList({
                         onClick={onCancelBatchAnalysis}
                       >
                         <X className="h-4 w-4 mr-1" />
-                        取消
+                        Cancel
                       </Button>
                     </>
                   )
@@ -295,7 +293,7 @@ export function ArticleList({
                       onClick={onBatchAnalyze}
                     >
                       <Sparkles className="h-4 w-4 mr-1" />
-                      批量 AI 分析
+                      Batch AI Analysis
                     </Button>
                   )}
             </>

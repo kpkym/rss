@@ -23,41 +23,8 @@ sqlite.pragma('foreign_keys = ON')
 
 export const db = drizzle({ client: sqlite, schema })
 
-// For existing databases: seed the Drizzle migration journal so the initial migration is skipped
-{
-  const hasJournal = sqlite.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='__drizzle_migrations'`).get()
-  const hasExistingTables = sqlite.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='articles'`).get()
-  if (!hasJournal && hasExistingTables) {
-    sqlite.exec(`
-      CREATE TABLE IF NOT EXISTS __drizzle_migrations (
-        id integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-        hash text NOT NULL,
-        created_at numeric
-      );
-    `)
-    sqlite.prepare(`INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)`).run('0000_brave_cable', Date.now())
-    // Drop legacy settings table
-    sqlite.exec('DROP TABLE IF EXISTS settings')
-  }
-}
-
 // Run Drizzle migrations
 migrate(db, { migrationsFolder: path.join(process.cwd(), 'drizzle') })
-
-// Seed default profiles if table is empty
-{
-  const profileCount = sqlite.prepare('SELECT COUNT(*) as count FROM profiles').get() as { count: number }
-  if (profileCount.count === 0) {
-    const defaultPrompt = `你是一位资深财经分析师。请对以下财经新闻进行简要分析：
-1. 核心要点：用1-2句话概括新闻主旨
-2. 市场影响：分析对相关行业/公司/市场的潜在影响
-3. 投资启示：给出简洁的投资建议或风险提示
-4. 市场方向：请在最后一行标注 "market: up" 或 "market: down" 或 "market: neutral"
-请用简洁专业的语言回答，避免冗长。`
-    sqlite.prepare('INSERT INTO profiles (key, sort, fetch_interval, ai_enabled, ai_system_prompt) VALUES (?, ?, ?, ?, ?)').run('f', 1, 10, 1, defaultPrompt)
-    sqlite.prepare('INSERT INTO profiles (key, sort, fetch_interval, ai_enabled, ai_system_prompt) VALUES (?, ?, ?, ?, ?)').run('k', 2, 10, 0, null)
-  }
-}
 
 // Types
 export type DBArticle = typeof articles.$inferSelect

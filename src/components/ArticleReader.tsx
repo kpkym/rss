@@ -145,13 +145,13 @@ export function ArticleReader({ article, onToggleFavorite, onAnalysisComplete, a
         // Already analyzing, keep isAnalyzing true and let the polling handle it
       }
       else {
-        setAiAnalysis('分析请求失败，请稍后重试')
+        setAiAnalysis('Analysis request failed, please try again later')
         setIsAnalyzing(false)
       }
     }
     catch (error) {
       console.error('AI analysis error:', error)
-      setAiAnalysis('无法连接到AI服务')
+      setAiAnalysis('Unable to connect to AI service')
       setIsAnalyzing(false)
     }
   }, [profileKey])
@@ -311,7 +311,7 @@ export function ArticleReader({ article, onToggleFavorite, onAnalysisComplete, a
                 size="sm"
                 onClick={handleAnalyze}
                 disabled={isAnalyzing}
-                title="AI 财经分析"
+                title="AI Analysis"
               >
                 {isAnalyzing
                   ? (
@@ -320,7 +320,7 @@ export function ArticleReader({ article, onToggleFavorite, onAnalysisComplete, a
                   : (
                       <Sparkles className="mr-2 h-4 w-4" />
                     )}
-                {isAnalyzing ? '分析中...' : 'AI 分析'}
+                {isAnalyzing ? 'Analyzing...' : 'AI Analysis'}
               </Button>
             )}
           </div>
@@ -331,7 +331,7 @@ export function ArticleReader({ article, onToggleFavorite, onAnalysisComplete, a
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Sparkles className="h-4 w-4 text-primary" />
-                AI 财经分析
+                AI Analysis
               </div>
               <Button
                 variant="ghost"
