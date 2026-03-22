@@ -221,23 +221,20 @@ export function markAllArticlesAsRead(feedId?: number): { changes: number } {
   return stmt.run() as { changes: number }
 }
 
-export function getUnreadCounts(feedIds?: number[]): { feedId: number, count: number }[] {
+export function getUnreadCounts(feedIds?: number[], date?: string): { feedId: number, count: number }[] {
+  const conditions = [eq(articles.isRead, 0)]
   if (feedIds && feedIds.length > 0) {
-    return db.select({
-      feedId: articles.feedId,
-      count: count(),
-    })
-      .from(articles)
-      .where(and(eq(articles.isRead, 0), inArray(articles.feedId, feedIds)))
-      .groupBy(articles.feedId)
-      .all()
+    conditions.push(inArray(articles.feedId, feedIds))
+  }
+  if (date) {
+    conditions.push(sql`date(${articles.pubDate}) = ${date}`)
   }
   return db.select({
     feedId: articles.feedId,
     count: count(),
   })
     .from(articles)
-    .where(eq(articles.isRead, 0))
+    .where(and(...conditions))
     .groupBy(articles.feedId)
     .all()
 }
@@ -301,6 +298,20 @@ export function getArticlesByIds(ids: string[]): DBArticle[] {
   if (ids.length === 0)
     return []
   return db.select().from(articles).where(inArray(articles.id, ids)).all()
+}
+
+export function getArticleWithProfile(id: string) {
+  return db.select({
+    id: articles.id,
+    title: articles.title,
+    contentSnippet: articles.contentSnippet,
+    aiSystemPrompt: profiles.aiSystemPrompt,
+  })
+    .from(articles)
+    .innerJoin(feeds, eq(articles.feedId, feeds.id))
+    .innerJoin(profiles, eq(feeds.profileKey, profiles.key))
+    .where(eq(articles.id, id))
+    .get()
 }
 
 // Profile operations

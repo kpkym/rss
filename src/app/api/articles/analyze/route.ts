@@ -1,6 +1,6 @@
 import type { Sentiment } from '@/lib/sentiment'
 import { NextResponse } from 'next/server'
-import { getAiAnalysis, getArticlesByIds, getProfileByKey } from '@/db'
+import { getAiAnalysis, getArticlesByIds, getArticleWithProfile } from '@/db'
 import { analyzeArticle as analyzeArticleShared } from '@/lib/ai-analyzer'
 import { parseSentiment } from '@/lib/sentiment'
 import { analyzeArticlesBatchSchema, analyzeArticleSchema, safeParse } from '@/lib/validation'
@@ -132,10 +132,6 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
 
-    const profileKey = body.profileKey as string | undefined
-    const profile = profileKey ? getProfileByKey(profileKey) : null
-    const systemPrompt = profile?.aiSystemPrompt ?? null
-
     // Handle batch analysis
     if (body.ids && Array.isArray(body.ids)) {
       const batchResult = safeParse(body, analyzeArticlesBatchSchema)
@@ -156,10 +152,10 @@ export async function POST(request: Request) {
       }
 
       const { ids } = batchResult.data
-      const articles = getArticlesByIds(ids)
+      const dbArticles = getArticlesByIds(ids)
 
       // Filter out articles that already have analysis
-      const articlesToAnalyze = articles.filter(a => !a.aiAnalysis)
+      const articlesToAnalyze = dbArticles.filter(a => !a.aiAnalysis)
 
       if (articlesToAnalyze.length === 0) {
         return NextResponse.json({ success: true, message: 'No articles to analyze' })
@@ -189,6 +185,8 @@ export async function POST(request: Request) {
             break
 
           const article = articlesToAnalyze[i]
+          const articleWithProfile = getArticleWithProfile(article.id)
+          const systemPrompt = articleWithProfile?.aiSystemPrompt ?? null
           state.currentIndex = i + 1
           state.currentArticleId = article.id
           analyzingArticles.add(article.id)
@@ -235,7 +233,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { id, title, contentSnippet } = singleResult.data
+    const { id } = singleResult.data
 
     // Check if already analyzing
     if (analyzingArticles.has(id)) {
@@ -245,11 +243,25 @@ export async function POST(request: Request) {
       )
     }
 
+    // Look up article and profile from DB
+    const articleWithProfile = getArticleWithProfile(id)
+    if (!articleWithProfile) {
+      return NextResponse.json(
+        { error: 'Article not found' },
+        { status: 404 },
+      )
+    }
+
     // Mark as analyzing
     analyzingArticles.add(id)
 
     try {
-      const result = await analyzeArticle(id, title, contentSnippet, systemPrompt)
+      const result = await analyzeArticle(
+        id,
+        articleWithProfile.title,
+        articleWithProfile.contentSnippet || undefined,
+        articleWithProfile.aiSystemPrompt,
+      )
 
       if (!result) {
         return NextResponse.json(

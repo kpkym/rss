@@ -36,8 +36,6 @@ export type ToggleFavoriteInput = z.infer<typeof toggleFavoriteSchema>
 // Analyze article schema (single)
 export const analyzeArticleSchema = z.object({
   id: z.string().min(1),
-  title: z.string().min(1),
-  contentSnippet: z.string().optional(),
 })
 
 export type AnalyzeArticleInput = z.infer<typeof analyzeArticleSchema>

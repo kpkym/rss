@@ -13,10 +13,9 @@ interface ArticleReaderProps {
   onToggleFavorite?: (article: Article) => void
   onAnalysisComplete?: (articleId: string, analysis: string, sentiment?: Article['sentiment']) => void
   aiEnabled?: boolean
-  profileKey?: string | null
 }
 
-export function ArticleReader({ article, onToggleFavorite, onAnalysisComplete, aiEnabled, profileKey }: ArticleReaderProps) {
+export function ArticleReader({ article, onToggleFavorite, onAnalysisComplete, aiEnabled }: ArticleReaderProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
@@ -127,12 +126,7 @@ export function ArticleReader({ article, onToggleFavorite, onAnalysisComplete, a
       const response = await fetch('/api/articles/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: targetArticle.id,
-          title: targetArticle.title,
-          contentSnippet: targetArticle.contentSnippet,
-          profileKey,
-        }),
+        body: JSON.stringify({ id: targetArticle.id }),
       })
 
       if (response.ok) {
@@ -154,7 +148,7 @@ export function ArticleReader({ article, onToggleFavorite, onAnalysisComplete, a
       setAiAnalysis('Unable to connect to AI service')
       setIsAnalyzing(false)
     }
-  }, [profileKey])
+  }, [])
 
   const handleAnalyze = () => {
     if (article) {

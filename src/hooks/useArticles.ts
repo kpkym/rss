@@ -19,9 +19,14 @@ export function useArticles({ folder, pageSize = 30 }: UseArticlesOptions) {
   const articlesLengthRef = useRef(0)
 
   // Fetch unread counts
-  const fetchUnreadCounts = useCallback(async () => {
+  const fetchUnreadCounts = useCallback(async (date?: string) => {
     try {
-      const url = folder ? `/api/articles/unread?p=${folder}` : '/api/articles/unread'
+      const params = new URLSearchParams()
+      if (folder)
+        params.set('p', folder)
+      if (date)
+        params.set('date', date)
+      const url = `/api/articles/unread?${params.toString()}`
       const response = await fetch(url)
       if (response.ok) {
         const data = await response.json()

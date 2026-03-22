@@ -8,9 +8,10 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const folder = searchParams.get('p') // 'f' or 'k'
 
+    const date = searchParams.get('date') // 'YYYY-MM-DD'
     const feedIds = folder ? getFeedIdsByProfileKey(folder) : undefined
 
-    const unreadCounts = getUnreadCounts(feedIds)
+    const unreadCounts = getUnreadCounts(feedIds, date || undefined)
 
     // Convert array to object and compute total in single pass
     const countsByFeed: Record<number, number> = {}

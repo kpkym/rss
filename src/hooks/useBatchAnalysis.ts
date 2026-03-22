@@ -12,7 +12,6 @@ interface BatchAnalysisState {
 
 interface UseBatchAnalysisOptions {
   onAnalysisComplete: (articleId: string, analysis: string, sentiment?: Article['sentiment']) => void
-  profileKey?: string | null
 }
 
 // Exponential backoff polling intervals (ms)
@@ -20,7 +19,7 @@ const INITIAL_POLL_INTERVAL = 2000
 const MAX_POLL_INTERVAL = 10000
 const BACKOFF_MULTIPLIER = 1.5
 
-export function useBatchAnalysis({ onAnalysisComplete, profileKey }: UseBatchAnalysisOptions) {
+export function useBatchAnalysis({ onAnalysisComplete }: UseBatchAnalysisOptions) {
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false)
   const [selectedArticleIds, setSelectedArticleIds] = useState<Set<string>>(() => new Set())
   const [batchAnalysis, setBatchAnalysis] = useState<BatchAnalysisState>({
@@ -137,7 +136,7 @@ export function useBatchAnalysis({ onAnalysisComplete, profileKey }: UseBatchAna
       const response = await fetch('/api/articles/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: selectedIds, profileKey }),
+        body: JSON.stringify({ ids: selectedIds }),
       })
 
       if (response.ok) {
@@ -172,7 +171,7 @@ export function useBatchAnalysis({ onAnalysisComplete, profileKey }: UseBatchAna
     catch (error) {
       console.error('Batch analysis error:', error)
     }
-  }, [selectedArticleIds, pollBatchStatus, profileKey])
+  }, [selectedArticleIds, pollBatchStatus])
 
   return {
     isMultiSelectMode,

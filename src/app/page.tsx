@@ -10,7 +10,7 @@ import { useArticles } from '@/hooks/useArticles'
 import { useBatchAnalysis } from '@/hooks/useBatchAnalysis'
 import { useFeeds } from '@/hooks/useFeeds'
 import { useProfiles } from '@/hooks/useProfiles'
-import { buildArticleFilters } from '@/lib/date'
+import { buildArticleFilters, formatDateISO } from '@/lib/date'
 
 export default function Home() {
   return (
@@ -76,7 +76,7 @@ function HomeContent() {
     toggleArticleSelection,
     cancelBatchAnalysis,
     startBatchAnalyze,
-  } = useBatchAnalysis({ onAnalysisComplete: handleAnalysisComplete, profileKey: folder })
+  } = useBatchAnalysis({ onAnalysisComplete: handleAnalysisComplete })
 
   // Redirect to ?folder=f if no folder param
   useEffect(() => {
@@ -106,11 +106,12 @@ function HomeContent() {
     }
   }, [folder, fetchArticles, fetchUnreadCounts])
 
-  // Refetch articles when filters change
+  // Refetch articles and unread counts when filters change
   useEffect(() => {
     const filters = buildArticleFilters(selectedFeedId, filterMode, selectedDate)
     fetchArticles(filters)
-  }, [selectedFeedId, filterMode, selectedDate, fetchArticles])
+    fetchUnreadCounts(selectedDate ? formatDateISO(selectedDate) : undefined)
+  }, [selectedFeedId, filterMode, selectedDate, fetchArticles, fetchUnreadCounts])
 
   // Initial load
   useEffect(() => {
@@ -212,7 +213,6 @@ function HomeContent() {
             onToggleFavorite={handleToggleFavorite}
             onAnalysisComplete={handleAnalysisComplete}
             aiEnabled={aiEnabled}
-            profileKey={folder}
           />
         </div>
       </div>
