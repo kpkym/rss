@@ -5,13 +5,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Development Commands
 
 ```bash
-pnpm dev         # Start dev server on port 3131 (TLS rejection disabled for HTTPS feeds)
-pnpm build       # Production build
-pnpm lint        # Run ESLint
-pnpm lint:fix    # Auto-fix linting issues
-pnpm db:update   # Generate and run Drizzle migrations
-pnpm db:studio   # Open Drizzle Studio
-pnpm seed        # Seed database with default profiles
+bun dev         # Start dev server on port 3131 (TLS rejection disabled for HTTPS feeds)
+bun run build   # Production build
+bun lint        # Run ESLint
+bun lint:fix    # Auto-fix linting issues
+bun db:update   # Generate and run Drizzle migrations
+bun db:studio   # Open Drizzle Studio
+bun seed        # Seed database with default profiles
 ```
 
 ## Architecture Overview

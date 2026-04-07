@@ -17,9 +17,9 @@ Built with Next.js 16 (App Router), React 19, SQLite (better-sqlite3 + drizzle-o
 ## Getting Started
 
 ```bash
-pnpm install
-pnpm db:update   # Run database migrations
-pnpm dev         # Start dev server on port 3131
+bun install
+bun db:update   # Run database migrations
+bun dev         # Start dev server on port 3131
 ```
 
 Open http://localhost:3131 in your browser.
@@ -38,14 +38,14 @@ AI_TIMEOUT=30000
 
 | Command | Description |
 |---------|-------------|
-| `pnpm dev` | Start dev server (port 3131, TLS rejection disabled) |
-| `pnpm build` | Production build |
-| `pnpm start` | Start production server |
-| `pnpm lint` | Run ESLint |
-| `pnpm lint:fix` | Auto-fix linting issues |
-| `pnpm db:update` | Generate and run Drizzle migrations |
-| `pnpm db:studio` | Open Drizzle Studio |
-| `pnpm seed` | Seed database with default profiles |
+| `bun dev` | Start dev server (port 3131, TLS rejection disabled) |
+| `bun run build` | Production build |
+| `bun start` | Start production server |
+| `bun lint` | Run ESLint |
+| `bun lint:fix` | Auto-fix linting issues |
+| `bun db:update` | Generate and run Drizzle migrations |
+| `bun db:studio` | Open Drizzle Studio |
+| `bun seed` | Seed database with default profiles |
 
 ## Architecture
 
